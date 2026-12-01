@@ -76,12 +76,24 @@
     [EntityURN.HYDRANT]: [30, 100, 140], // 消火栓: 暗い水色
   };
 
-  function buildingColor(e: BuildingEntity): [number, number, number, number] {
+  // 埋まっている市民がいる建物の色（薄い紫 → 濃い紫）。色は仮
+  const BURIED_LIGHT: [number, number, number] = [200, 165, 225];
+  const BURIED_DARK: [number, number, number] = [125, 60, 170];
+
+  // buried: 埋没の濃さ（0 = 埋まっている市民がいない、1 = ログ全体で最大）
+  function buildingColor(e: BuildingEntity, buried = 0): [number, number, number, number] {
     const f = e.fieryness;
     // Burning / burned state overrides facility color
     if (f >= 1 && f <= 3) return [255, Math.max(0, 180 - f * 50), 0, 230];
     if (f === 8) return [60, 40, 40, 200];
     if (f >= 4 && f <= 7) return [160, 80, 40, 200];
+
+    // 埋まっている市民がいる建物（火事の次に優先）
+    if (buried > 0) {
+      const mix = (i: number) =>
+        Math.round(BURIED_LIGHT[i] + (BURIED_DARK[i] - BURIED_LIGHT[i]) * buried);
+      return [mix(0), mix(1), mix(2), 255];
+    }
 
     const base = FACILITY_COLOR[e.urn];
     if (base) return [...base, 240] as [number, number, number, number];
@@ -90,7 +102,6 @@
     //return e.brokenness > 0 ? [112, 92, 76, 185] : [80, 100, 140, 220];
     const v = Math.round(150 - e.brokenness * 0.5); // 無傷150 → 全壊100
     return [v, v, v, 255];
-
   }
 
   const AGENT_EMOJI: Record<number, string> = {
@@ -267,8 +278,8 @@
     return _bubbleAtlas;
   }
 
-    // ── 埋没度のゲージ ──
-  const GAUGE_COLOR = "rgb(200,100,40)";   // ゲージの色（1色だけ）
+    // ── 体力の輪 ──
+  const GAUGE_COLOR = "rgb(30,150,70)";    // 輪の色（1色だけ）
 
   let _gaugeAtlas: EmojiAtlas | null = null;
   let _gaugeSteps = 0;                      // 今の絵が、何段階用か
@@ -357,8 +368,8 @@
       return [255, 200, 60, 255]; // 市民搬送中: 黄色
     }
     if (urn === EntityURN.CIVILIAN) {
-      const t = Math.max(0, Math.min(1, hp / 10000));
-      return [Math.round(60 * t), Math.round(200 * t), Math.round(80 * t), 255];
+      // 生きていれば緑、死亡は黒（体力は、まわりの輪で表す）
+      return hp > 0 ? [60, 200, 80, 255] : [10, 10, 10, 255];
     }
     switch (urn) {
       case EntityURN.FIRE_BRIGADE:
@@ -446,6 +457,19 @@
       }
     }
     const visibleAgents = agents.filter((a) => !carriedIds.has(a.id));
+
+    // 建物ごとの埋没度（中にいる、生きている市民のうち、いちばん大きい値）
+    const buriedByBuilding = new Map<number, number>();
+    for (const e of emap.values()) {
+      if (e.urn !== EntityURN.CIVILIAN) continue;
+      const h = e as HumanEntity;
+      if (!(h.hp > 0 && h.buriedness > 0)) continue;
+      buriedByBuilding.set(h.position, Math.max(buriedByBuilding.get(h.position) ?? 0, h.buriedness));
+    }
+    const maxB = get(maxBuriedness);
+    // その建物の濃さを、0〜1 で返す
+    const buriedRatio = (id: number) =>
+      maxB > 0 ? Math.min(1, (buriedByBuilding.get(id) ?? 0) / maxB) : 0;
 
     // AK_CLEAR / AK_CLEAR_AREA
     const clearingTargets = new Set<number>();
@@ -627,7 +651,7 @@
         data: buildings,
         getPolygon: (d: BuildingEntity) => d.apexes,
         getFillColor: (d: BuildingEntity) => {
-          const [r, g, b, a] = buildingColor(d);
+          const [r, g, b, a] = buildingColor(d, buriedRatio(d.id));
           if (perceivedIds && !perceivedIds.has(d.id))
             return [r, g, b, Math.round(a * 0.2)];
           return [r, g, b, a];
@@ -647,6 +671,7 @@
         updateTriggers: {
           getFillColor: [
             buildings.map((b) => b.fieryness * 100 + b.brokenness),
+            buildings.map((b) => buriedRatio(b.id)),
             perceivedIds,
           ],
           getLineColor: [selId, perceivedIds],
@@ -775,27 +800,28 @@
       }
       return key ? [{ agent: a, key }] : [];
      })
-            const maxB = get(maxBuriedness);
-      const steps = Math.max(1, Math.round(maxB));
-      const gaugeAtlas = getGaugeAtlas(steps);
-      const gaugeLayer = new IconLayer({
-        id: "civilian-gauge",
-        data: maxB <= 0 ? [] : civilians.filter((c) => c.buriedness > 0),
-        getPosition: (d: HumanEntity) => [d.x, d.y],
-        getIcon: (d: HumanEntity) => `g${Math.min(steps, Math.max(1, Math.round(d.buriedness)))}`,
-        getSize: 34,
-        sizeUnits: "pixels",
-        iconAtlas: gaugeAtlas.atlas,
-        iconMapping: gaugeAtlas.mapping,
-        pickable: false,
-      });
-
       // 搬送待ち：掘り終わって(埋没0)、負傷していて、生きていて、避難所の外
       const nowStep = get(currentStep);
       const waiting = nowStep < 2 ? [] : civilians.filter((c) =>
         c.hp > 0 && c.buriedness === 0 && c.damage > 0 &&
         emap.get(c.position)?.urn !== EntityURN.REFUGE
       );
+
+      // 体力の輪：影響がある市民（埋まっている人と、搬送待ちの人）だけに出す
+      const buried = civilians.filter((c) => c.hp > 0 && c.buriedness > 0);
+      const HP_STEPS = 10;                       // 輪は10段階（1段 = 体力1000）
+      const gaugeAtlas = getGaugeAtlas(HP_STEPS);
+      const gaugeLayer = new IconLayer({
+        id: "civilian-gauge",
+        data: [...buried, ...waiting],
+        getPosition: (d: HumanEntity) => [d.x, d.y],
+        getIcon: (d: HumanEntity) => `g${Math.min(HP_STEPS, Math.max(1, Math.ceil(d.hp / 1000)))}`,
+        getSize: 34,
+        sizeUnits: "pixels",
+        iconAtlas: gaugeAtlas.atlas,
+        iconMapping: gaugeAtlas.mapping,
+        pickable: false,
+      });
       const waitAtlas = getWaitAtlas() ?? EMPTY_ATLAS;
       const waitLayer = new IconLayer({
         id: "civilian-waiting",
