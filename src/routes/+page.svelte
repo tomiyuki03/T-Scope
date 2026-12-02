@@ -6,6 +6,7 @@
   import InfoPanel from "$lib/components/InfoPanel.svelte";
   import CivilianFlowBar from "$lib/components/CivilianFlowBar.svelte";
   import LayerFilterPanel from "$lib/components/LayerFilterPanel.svelte";
+  import RelatedAgents from "$lib/components/RelatedAgents.svelte";
   import LegendPanel from "$lib/components/LegendPanel.svelte";
   import ResultPanel from "$lib/components/ResultPanel.svelte";
   import IntroOverlay from "$lib/components/IntroOverlay.svelte";
@@ -185,6 +186,7 @@
           <SimMap alwaysFollow={true} />
             {#if !screenshotMode}
               <CivilianFlowBar />
+              <RelatedAgents />
             {/if}
         </div>
       </div>

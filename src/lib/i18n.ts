@@ -144,6 +144,8 @@ const en = {
   "result.carried": "Carried",
   "result.selfEvac": "Self-evacuated",
   "result.dead": "Dead",
+  "related.title": "Same target",
+  "related.target": "Target",
 } as const;
 
 type TranslationKey = keyof typeof en;
@@ -288,6 +290,8 @@ const ja: Record<TranslationKey, string> = {
   "result.carried": "搬送された",
   "result.selfEvac": "自力で避難",
   "result.dead": "亡くなった",
+  "related.title": "同じ対象の隊",
+  "related.target": "対象",
 };
 
 export const dictionaries: Record<Locale, Record<TranslationKey, string>> = {
