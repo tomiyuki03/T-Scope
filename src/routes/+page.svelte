@@ -7,6 +7,7 @@
   import CivilianFlowBar from "$lib/components/CivilianFlowBar.svelte";
   import LayerFilterPanel from "$lib/components/LayerFilterPanel.svelte";
   import ResultPanel from "$lib/components/ResultPanel.svelte";
+  import IntroOverlay from "$lib/components/IntroOverlay.svelte";
   import ScorePanel from "$lib/components/ScorePanel.svelte";
   import SimMap from "$lib/components/SimMap.svelte";
   import TeamNamePanel from "$lib/components/TeamNamePanel.svelte";
@@ -49,6 +50,8 @@
   let activeDrawer: "timeline" | "layers" | null = $state(null);
   let screenshotMode = $state(false);
   let dataLoaded = $state(false);
+  let showIntro = $state(false);
+  let embedded = $state(false);
   let receivingViewportSync = false;
   let iframe1: HTMLIFrameElement ;
   let iframe2: HTMLIFrameElement ;
@@ -59,6 +62,7 @@
     const autoUrl = params.get("autoload");
     const autoStep = params.get("step");
     const isEmbedded = new URLSearchParams(window.location.search).has("embed");
+    embedded = isEmbedded;
 
     if (autoUrl) {
       const result = await loadUrl(autoUrl);
@@ -153,6 +157,16 @@
     });
   });
 
+  // ログの読み込みが終わるたびに、説明を出す（複数ログの左右の画面と、スクリーンショットでは出さない）
+  let wasLoading = false;
+  $effect(() => {
+    const isLoading = $loading;
+    if (wasLoading && !isLoading && $maxStep > 0 && !embedded && !screenshotMode) {
+      showIntro = true;
+    }
+    wasLoading = isLoading;
+  });
+
   const TIMELINE_WIDTH = 300;
   const PANEL_GAP = 12;
   const leftOffset = $derived(activeDrawer !== null ? TIMELINE_WIDTH + PANEL_GAP : 0);
@@ -208,6 +222,14 @@
         onclick={() => (activeDrawer = activeDrawer === "layers" ? null :"layers")}
       >
         表示設定
+      </button>
+
+      <button
+        class="timeline-toggle"
+        style="left:{activeDrawer !==null ? TIMELINE_WIDTH : 0}px; top: calc(50% + 160px);"
+        onclick={() => (showIntro = true)}
+      >
+        説明
       </button>
 
       <div class="left-col" style="left:{leftOffset + PANEL_GAP}px">
@@ -269,6 +291,9 @@
       <iframe bind:this={iframe1} src="{base}/?embed=1&primary=1" style="flex: 1; height: 100%; border: none;" title="log1"></iframe>
       <iframe bind:this={iframe2} src="{base}/?embed=1" style="flex: 1; height: 100%; border: none;" title="log2"></iframe>
     </div>
+  {/if}
+  {#if showIntro}
+    <IntroOverlay onclose={() => (showIntro = false)} />
   {/if}
 </div>
 
