@@ -6,6 +6,7 @@
   import InfoPanel from "$lib/components/InfoPanel.svelte";
   import CivilianFlowBar from "$lib/components/CivilianFlowBar.svelte";
   import LayerFilterPanel from "$lib/components/LayerFilterPanel.svelte";
+  import LegendPanel from "$lib/components/LegendPanel.svelte";
   import ResultPanel from "$lib/components/ResultPanel.svelte";
   import IntroOverlay from "$lib/components/IntroOverlay.svelte";
   import ScorePanel from "$lib/components/ScorePanel.svelte";
@@ -242,6 +243,7 @@
       <InfoPanel />
       <CivilianStatusPanel />
       <ResultPanel />
+      <LegendPanel left={leftOffset + 40} />
     {/if}
 
     {#if $loading}

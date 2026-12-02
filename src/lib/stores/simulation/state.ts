@@ -94,7 +94,6 @@ export const hiddenChannels = writable<Set<number>>(new Set());
 export type LayerCategory = |"civilian" | "ambulance" | "fire" | "police" | "building" | "blockade" | "refuge" | "path" | "rescueTargets";
 
 export const hiddenLayers = writable<Set<LayerCategory>>(new Set());
-export const showLegend = writable(false);
 //export const layerPanelOpen = writable(false);
 export const multiLogMode = writable(false);
 export const multiLogSync = writable(true);
