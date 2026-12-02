@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<!--
+  再生前の説明スライド
+  画像は images/ に置く
+  ふりがなは {漢字|よみ} （下の script で ruby にする）
+  1枚＝1つの <section>
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>説明</title>
+<style>
+/* 色 */
+:root {
+  --accent: #2563c9;
+  --text:   #1f2633;
+  --muted:  #5d6676;
+  --card:   #f3f5f9;
+  --line:   #dde2ea;
+
+  /* 地図の色（SimMap.svelte） */
+  --fire:      rgb(220, 30, 30);    /* 365 消防隊 */
+  --ambulance: rgb(240, 240, 240);  /* 367 救急隊 */
+  --police:    rgb(30, 90, 220);    /* 369 土木隊 */
+  --rescue:    rgb(255, 140, 0);    /* 165 吹き出しの枠（救助） */
+  --civ-full:  rgb(60, 200, 80);    /* 361 市民 HP満タン */
+  --civ-half:  rgb(33, 110, 44);    /* 361 市民 HP半分 */
+  --civ-dead:  rgb(0, 0, 0);        /* 361 市民 HP0 */
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+
+body {
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  color: var(--text);
+  background: #aab1bd;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* スライドの枠
+   16:9固定，画面に収まる最大の大きさ
+   中の大きさは全部cqw（1cqw＝枠の幅の1%）→画面の大きさが変わっても見た目は同じ
+   見出し／本文／ボタンの3段 */
+.slide {
+  width: min(94vw, calc(94vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: #fff;
+  border-radius: 1.4cqw;
+  box-shadow: 0 1cqw 4cqw rgba(0, 0, 0, .25);
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 2.4cqw 3.4cqw 1.8cqw;
+  overflow: hidden;
+}
+
+/* 1枚ずつ出す（今のだけ表示） */
+section { display: none; }
+section.now { display: contents; }
+
+/* ふりがな
+   ふつうのrubyだと読みが長いとき漢字が離れる（救 助 隊）→rtを上に浮かせる
+   ふりがなのある行の上はpadding-topで空ける */
+ruby { display: inline-block; position: relative; line-height: 1; }
+rt {
+  display: block;
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: 100%; margin-bottom: .14em;
+  white-space: nowrap;
+  font-size: .48em; line-height: 1;
+  color: #6a7280; font-weight: normal; letter-spacing: 0;
+}
+.nw { white-space: nowrap; }   /* 語の途中で改行しない */
+
+/* 見出し */
+.head {
+  display: flex; align-items: flex-end; gap: 1.2cqw;
+  padding: 1.1cqw 0;
+  border-bottom: .15cqw solid var(--line);
+}
+.head h1 {
+  margin: 0;
+  font-size: 3.1cqw; line-height: 1.25; font-weight: 800;
+  padding-left: 1.2cqw;
+  border-left: .55cqw solid var(--accent);
+}
+.page { margin-left: auto; font-size: 1.25cqw; color: var(--muted); font-family: sans-serif; padding-bottom: .3cqw; }
+
+/* 本文 */
+.body {
+  min-height: 0;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 1.4cqw;
+  padding: 1.6cqw 0 .4cqw;
+  font-size: 1.9cqw; line-height: 2.1;   /* 行間広め（ふりがなが前の行に重ならないように） */
+}
+.body p { margin: 0 0 .3em; }
+.foot { font-size: 1.6cqw; color: var(--muted); text-align: center; }
+
+/* カード */
+.cards { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.6cqw; }
+.card {
+  background: var(--card);
+  border-radius: 1.2cqw;
+  padding: 1.4cqw 1.6cqw 1.3cqw;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.vis {                                  /* 絵の場所．高さそろえる */
+  height: 17cqw; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: .4cqw;
+}
+.lab { font-weight: 800; font-size: 2.05cqw; line-height: 1.3; margin-top: 1.1cqw; padding-top: .5em; }
+.txt { font-size: 1.75cqw; line-height: 2.05; margin-top: .5cqw; padding-top: .45em; text-align: left; }
+
+/* カードを矢印でつなぐ（3つの隊） */
+.flow { display: grid; grid-template-columns: 1fr 2.6cqw 1fr 2.6cqw 1fr; gap: .8cqw; }
+.arrow {
+  align-self: center; justify-self: center;
+  width: 0; height: 0;
+  border-top: 1.3cqw solid transparent;
+  border-bottom: 1.3cqw solid transparent;
+  border-left: 1.8cqw solid var(--accent);
+}
+
+/* 手順（最後） */
+.steps { display: flex; flex-direction: column; gap: 1.2cqw; }
+.step {
+  display: grid; grid-template-columns: 4.2cqw 24cqw 1fr;   /* 番号，絵，説明 */
+  align-items: center; gap: 1.6cqw;
+  background: var(--card); border-radius: 1.2cqw;
+  padding: 1cqw 1.6cqw;
+}
+.num {
+  width: 3.8cqw; height: 3.8cqw; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 2cqw;
+}
+.step .vis { height: 7.4cqw; margin: 0; }
+.step .txt { font-size: 1.85cqw; margin: 0; }
+
+/* 左に文，右に画像（1枚目） */
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.6cqw; align-items: center; height: 100%; }
+.hero .lead { font-size: 2.05cqw; line-height: 2.35; }
+.hero .lead p { margin-bottom: .6em; }
+.hero img { width: 100%; max-height: 34cqw; object-fit: contain; border-radius: 1cqw; background: #c3c8d1; }
+
+/* 2つ並べる（比較） */
+.pair .card { padding: 1cqw; }
+.pair .vis { height: 19cqw; margin: 0; }
+.pair .lab { margin-top: .6cqw; padding-top: 0; }
+
+/* 絵 */
+img.shot {                              /* 画面の切り抜き．はみ出しは切る */
+  width: 100%; height: 100%; object-fit: cover;
+  border-radius: .8cqw; border: .12cqw solid var(--line); background: #c3c8d1;
+}
+img.shot.all { object-fit: contain; border: none; background: none; }   /* パネルとか．切らない */
+img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
+
+/* 吹き出し（地図のをまねて描いてる）．--cが枠の色 */
+.bubble {
+  position: relative;
+  width: 9cqw; height: 9cqw; border-radius: 1.6cqw; background: #fff;
+  border: .45cqw solid var(--c);
+  display: flex; align-items: center; justify-content: center;
+}
+.bubble.dashed { border-style: dashed; }
+.bubble img { width: 7cqw; height: 7cqw; object-fit: contain; }
+.bubble:after {                         /* しっぽ */
+  content: ""; position: absolute; bottom: -1.5cqw; left: 50%; transform: translateX(-50%);
+  border: 1cqw solid transparent; border-top: 1.2cqw solid var(--c);
+}
+
+/* 色の見本（丸＋名前） */
+.sw { display: flex; gap: 1.6cqw; align-items: flex-start; justify-content: center; }
+.sw div { display: flex; flex-direction: column; align-items: center; gap: .6cqw; min-width: 5cqw; }
+.sw i { width: 4.6cqw; height: 4.6cqw; border-radius: 50%; border: .15cqw solid rgba(0, 0, 0, .25); }
+.sw span { font-size: 1.4cqw; line-height: 1.2; padding-top: .6em; white-space: nowrap; }
+.step .sw i { width: 3.4cqw; height: 3.4cqw; }
+
+.play {
+  width: 5.4cqw; height: 5.4cqw; border-radius: 1cqw;
+  border: .2cqw solid var(--accent); background: #fff; color: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-size: 2.6cqw;
+}
+
+/* ボタン */
+.nav { display: flex; align-items: center; justify-content: space-between; padding-top: .6cqw; }
+.nav button {
+  font: inherit; font-weight: 700; font-size: 1.7cqw; line-height: 1;
+  padding: 1.25cqw 2.6cqw .65cqw;       /* 上はふりがなの分広め */
+  min-width: 11cqw; border-radius: 999px;
+  border: .18cqw solid var(--accent); background: #fff; color: var(--accent);
+  cursor: pointer;
+}
+.nav button.primary { background: var(--accent); color: #fff; }
+.nav button.primary rt { color: #dfe8f8; }
+.nav button:disabled { visibility: hidden; }
+.dots { display: flex; gap: .8cqw; }
+.dots i { width: 1cqw; height: 1cqw; border-radius: 50%; background: #d3d8e1; }
+.dots i.on { background: var(--accent); width: 2.4cqw; border-radius: .5cqw; }
+</style>
+</head>
+
+<body>
+<div class="slide" id="slide">
+
+<!-- 1 地震 -->
+<section>
+  <div class="head"><h1>{大|おお}きな{地震|じしん}が{起|お}きました</h1></div>
+  <div class="body">
+    <div class="hero">
+      <div class="lead">
+        <p>コンピューターの{中|なか}の{町|まち}で、{大|おお}きな{地震|じしん}が{起|お}きました。</p>
+        <p>{道|みち}は{瓦礫|がれき}で{塞|ふさ}がれ、{建物|たてもの}の{下|した}に{埋|う}まっている{人|ひと}がいます。</p>
+        <p>これから、{救助隊|きゅうじょたい}が{市民|しみん}を{助|たす}ける{様子|ようす}を{見|み}ます。</p>
+      </div>
+      <img src="images/overview.jpg" alt="地震が起きた直後の町の全体">   <!-- rescue.log.7z ステップ2 -->
+    </div>
+  </div>
+</section>
+
+<!-- 2 3つの隊 -->
+<section>
+  <div class="head"><h1>3つの{救助隊|きゅうじょたい}が{力|ちから}を{合|あ}わせます</h1></div>
+  <div class="body">
+    <div class="flow">
+      <div class="card">
+        <div class="vis"><img class="icon" src="images/police-clear.png" alt=""></div>
+        <div class="lab">{土木隊|どぼくたい}</div>
+        <div class="txt">{邪魔|じゃま}な{瓦礫|がれき}を{取|と}り{除|のぞ}いて、{道|みち}を{開|あ}けます。</div>
+      </div>
+      <span class="arrow"></span>
+      <div class="card">
+        <div class="vis"><img class="icon" src="images/fire-dig.png" alt=""></div>
+        <div class="lab">{消防隊|しょうぼうたい}</div>
+        <div class="txt">{埋|う}まっている{人|ひと}を{助|たす}け{出|だ}します。</div>
+      </div>
+      <span class="arrow"></span>
+      <div class="card">
+        <div class="vis"><img class="icon" src="images/amb-carry.png" alt=""></div>
+        <div class="lab">{救急隊|きゅうきゅうたい}</div>
+        <div class="txt">{助|たす}け{出|だ}した{人|ひと}を、{避難所|ひなんじょ}へ{運|はこ}びます。</div>
+      </div>
+    </div>
+    <div class="foot">{同|おな}じ{人|ひと}を、{消防隊|しょうぼうたい}が{助|たす}け{出|だ}し、{救急隊|きゅうきゅうたい}が{運|はこ}びます。</div>
+  </div>
+</section>
+
+<!-- 3 救助隊の見かた -->
+<section>
+  <div class="head"><h1>{画面|がめん}の{見|み}かた（1）{救助隊|きゅうじょたい}</h1></div>
+  <div class="body">
+    <div class="cards">
+      <div class="card">
+        <div class="vis">
+          <div class="sw">
+            <div><i style="background: var(--fire)"></i><span>{消防隊|しょうぼうたい}</span></div>
+            <div><i style="background: var(--ambulance)"></i><span>{救急隊|きゅうきゅうたい}</span></div>
+            <div><i style="background: var(--police)"></i><span>{土木隊|どぼくたい}</span></div>
+          </div>
+        </div>
+        <div class="lab">{救助隊|きゅうじょたい}の{色|いろ}</div>
+        <div class="txt">{作業|さぎょう}している{間|あいだ}は、{上|うえ}に{吹|ふ}き{出|だ}しが{出|で}ます。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><div class="bubble dashed" style="--c: var(--rescue)"><img src="images/fire-approach.png" alt=""></div></div>
+        <div class="lab">{向|む}かっている</div>
+        <div class="txt">{点線|てんせん}の{吹|ふ}き{出|だ}しは、{助|たす}けに{向|む}かっているところ。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><div class="bubble" style="--c: var(--rescue)"><img src="images/fire-dig.png" alt=""></div></div>
+        <div class="lab">{作業|さぎょう}している</div>
+        <div class="txt">{線|せん}がつながった{吹|ふ}き{出|だ}しは、{作業|さぎょう}しているところ。{中|なか}の{絵|え}で、{何|なに}をしているか{分|わ}かります。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 市民の見かた -->
+<section>
+  <div class="head"><h1>{画面|がめん}の{見|み}かた（2）{市民|しみん}</h1></div>
+  <div class="body">
+    <div class="cards">
+      <div class="card">
+        <div class="vis">
+          <div class="sw">
+            <div><i style="background: var(--civ-full)"></i><span>{元気|げんき}</span></div>
+            <div><i style="background: var(--civ-half)"></i></div>
+            <div><i style="background: var(--civ-dead)"></i><span>{死亡|しぼう}した</span></div>
+          </div>
+        </div>
+        <div class="lab">{市民|しみん}</div>
+        <div class="txt">{丸|まる}の{色|いろ}が{体力|たいりょく}です。{黒|くろ}に{近|ちか}いほど{体力|たいりょく}が{少|すく}なく、{真|ま}っ{黒|くろ}は{死亡|しぼう}した{人|ひと}です。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/buried-ring.png" alt="埋まっている市民の周りの輪"></div>   <!-- ステップ80 -->
+        <div class="lab">{埋|う}まっている{人|ひと}</div>
+        <div class="txt">{周|まわ}りに{輪|わ}が{出|で}ます。{輪|わ}が{短|みじか}くなるほど、{助|たす}け{出|だ}すまであと{少|すこ}し。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><img class="icon" src="images/wait-stretcher.png" alt=""></div>
+        <div class="lab">{運|はこ}ばれるのを{待|ま}つ{人|ひと}</div>
+        <div class="txt">{横|よこ}に{担架|たんか}の{印|しるし}が{出|で}ます。</div>
+      </div>
+    </div>
+    <div class="foot">{避難所|ひなんじょ}に{着|つ}いた{人|ひと}には、{何|なに}も{出|で}ません。</div>
+  </div>
+</section>
+
+<!-- 5 町の見かた -->
+<section>
+  <div class="head"><h1>{画面|がめん}の{見|み}かた（3）{町|まち}</h1></div>
+  <div class="body">
+    <div class="cards">
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/refuge.png" alt="避難所（緑の建物）"></div>   <!-- ステップ40 -->
+        <div class="lab">{避難所|ひなんじょ}</div>
+        <div class="txt">{緑|みどり}の{建物|たてもの}。{怪我|けが}をした{人|ひと}が{運|はこ}ばれる{場所|ばしょ}です。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/blockade.png" alt="道の上の瓦礫（黒）"></div>   <!-- ステップ40 -->
+        <div class="lab">{瓦礫|がれき}</div>
+        <div class="txt">{道|みち}の{上|うえ}の{黒|くろ}いもの。{道|みち}を{塞|ふさ}いでいます。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/clear-area.png" alt="土木隊の前に伸びるピンクのエリア"></div>   <!-- ステップ40 -->
+        <div class="lab">{瓦礫|がれき}を{取|と}り{除|のぞ}くエリア</div>
+        <div class="txt">{土木隊|どぼくたい}の{前|まえ}に{伸|の}びるピンクのエリア。この{中|なか}の{瓦礫|がれき}を{取|と}り{除|のぞ}いています。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 数字の見かた -->
+<section>
+  <div class="head"><h1>{画面|がめん}の{見|み}かた（4）{数字|すうじ}</h1></div>
+  <div class="body">
+    <div class="cards">
+      <div class="card">
+        <div class="vis"><img class="shot all" src="images/score-panel.png" alt="スコアのパネル"></div>
+        <div class="lab">{左|ひだり}の{数字|すうじ}</div>
+        <div class="txt">スコアは、{生|い}きている{人|ひと}が{多|おお}く、{怪我|けが}が{軽|かる}いほど{大|おお}きくなります。</div>   <!-- ScorePanel.svelte の計算 -->
+      </div>
+      <div class="card">
+        <div class="vis"><img class="shot all" src="images/civilian-panel.png" alt="市民ステータスの一覧"></div>
+        <div class="lab">{右下|みぎした}の{一覧|いちらん}</div>
+        <div class="txt">{助|たす}けが{必要|ひつよう}な{人|ひと}と、その{体力|たいりょく}です。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 比較 -->
+<section>
+  <div class="head"><h1>{2|ふた}つのチームを{見比|みくら}べよう</h1></div>
+  <div class="body">
+    <div>
+      <p>{左|ひだり}と{右|みぎ}の{画面|がめん}は、{同|おな}じ{町|まち}で{同|おな}じ{地震|じしん}が{起|お}きたときの{様子|ようす}です。</p>
+      <p>{違|ちが}うのは、{救助隊|きゅうじょたい}の{動|うご}き{方|かた}です。チームごとに、{動|うご}き{方|かた}を{考|かんが}えています。</p>
+      <p>「{同期|どうき}ON」のときは、{2|ふた}つの{画面|がめん}が{同|おな}じ{時間|じかん}で{動|うご}きます。どこが{違|ちが}うか、{見比|みくら}べてみよう。</p>
+    </div>
+    <div class="cards pair">
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/overview.jpg" alt="左の画面"></div>
+        <div class="lab">チームA</div>
+      </div>
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/overview.jpg" alt="右の画面"></div>
+        <div class="lab">チームB</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 最初の一歩 -->
+<section>
+  <div class="head"><h1>まずは、ここを{押|お}してみよう</h1></div>
+  <div class="body">
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <div class="vis"><div class="play">▶</div></div>
+        <div class="txt">{左上|ひだりうえ}の ▶ を{押|お}すと、{町|まち}が{動|うご}き{出|だ}します。</div>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <div class="vis"><div class="sw"><div><i style="background: var(--civ-full)"></i></div></div></div>
+        <div class="txt">{地図|ちず}の{市民|しみん}（{丸|まる}）を、{1人|ひとり}{押|お}してみよう。</div>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <div class="vis"><img class="shot all" src="images/flow-bar.png" alt="画面の下に出る市民の流れ"></div>   <!-- CivilianFlowBar -->
+        <div class="txt">{画面|がめん}の{下|した}に、その{人|ひと}に{起|お}きたことが{絵|え}で{出|で}ます。{絵|え}を{押|お}すと、その{場面|ばめん}へ{進|すす}みます。</div>
+      </div>
+    </div>
+    <div class="foot">この{説明|せつめい}は、「{説明|せつめい}」ボタンでいつでも{見|み}られます。</div>
+  </div>
+</section>
+
+<!-- 下のボタン -->
+<div class="nav">
+  <button id="prev">{戻|もど}る</button>
+  <div class="dots" id="dots"></div>
+  <button id="next" class="primary">{次|つぎ}へ</button>
+</div>
+
+</div>
+
+<script>
+// {漢字|よみ} → ruby
+// 漢字＋送り仮名・助詞＋句読点，カタカナ語はまとめてnowrap（語の途中で改行しないように）
+const RUBY = /\{([^|{}]+)\|([^{}]+)\}([ぁ-んー]*[、。，．」』）！？]*)/g;
+const KANA = /([ァ-ヶー]+[ぁ-ん]*[、。，．」』）！？]*)/g;
+
+function toRuby(el) {
+  for (const node of [...el.childNodes]) {
+    if (node.nodeType === Node.ELEMENT_NODE) { toRuby(node); continue; }
+    if (node.nodeType !== Node.TEXT_NODE || !/[{ァ-ヶ]/.test(node.textContent)) continue;
+    const span = document.createElement("span");
+    span.innerHTML = node.textContent
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(KANA, '<span class="nw">$1</span>')
+      .replace(RUBY, (m, kanji, yomi, tail) => {
+        const r = `<ruby>${kanji}<rt>${yomi}</rt></ruby>`;
+        return tail ? `<span class="nw">${r}${tail}</span>` : r;
+      });
+    node.replaceWith(...span.childNodes);
+  }
+}
+
+// めくる
+const pages = [...document.querySelectorAll("section")];
+const prev = document.getElementById("prev");
+const next = document.getElementById("next");
+let now = 0;
+
+// ページ番号を見出しの右に足す
+pages.forEach((sec, i) => {
+  sec.querySelector(".head").insertAdjacentHTML("beforeend", `<span class="page">${i + 1} / ${pages.length}</span>`);
+});
+toRuby(document.getElementById("slide"));
+const nextLabel = next.innerHTML;
+const startLabel = (() => { const b = document.createElement("b"); b.textContent = "{始|はじ}める"; toRuby(b); return b.innerHTML; })();
+
+function show(i) {
+  now = Math.max(0, Math.min(i, pages.length - 1));
+  pages.forEach((sec, k) => sec.classList.toggle("now", k === now));
+  prev.disabled = now === 0;
+  next.innerHTML = now === pages.length - 1 ? startLabel : nextLabel;
+  document.getElementById("dots").innerHTML = pages.map((_, k) => `<i class="${k === now ? "on" : ""}"></i>`).join("");
+}
+
+prev.onclick = () => show(now - 1);
+next.onclick = () => {
+  if (now < pages.length - 1) show(now + 1);
+  else window.parent.postMessage({ type: "intro:close" }, "*");   // 始める→閉じる（ビューワ側で受ける）
+};
+addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") show(now + 1);
+  if (e.key === "ArrowLeft") show(now - 1);
+});
+
+show(0);
+</script>
+</body>
+</html>
