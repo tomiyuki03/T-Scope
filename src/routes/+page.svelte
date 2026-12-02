@@ -6,6 +6,7 @@
   import InfoPanel from "$lib/components/InfoPanel.svelte";
   import CivilianFlowBar from "$lib/components/CivilianFlowBar.svelte";
   import LayerFilterPanel from "$lib/components/LayerFilterPanel.svelte";
+  import ResultPanel from "$lib/components/ResultPanel.svelte";
   import ScorePanel from "$lib/components/ScorePanel.svelte";
   import SimMap from "$lib/components/SimMap.svelte";
   import TeamNamePanel from "$lib/components/TeamNamePanel.svelte";
@@ -218,6 +219,7 @@
       <IdleAgentsPanel leftOffset={leftOffset + PANEL_GAP} />
       <InfoPanel />
       <CivilianStatusPanel />
+      <ResultPanel />
     {/if}
 
     {#if $loading}
