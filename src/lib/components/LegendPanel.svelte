@@ -1,5 +1,7 @@
 <script lang="ts">
   import waitUrl from "$lib/assets/icons/wait-stretcher.png";
+  import { viewFeatures } from "$lib/stores/simulation/state";
+
 
   // 左端からの位置（左の引き出しが開いているときは、押し出す）
   let { left = 40 }: { left?: number } = $props();
@@ -32,28 +34,41 @@
     <div class="cols">
       <div class="col">
         <div class="sub">市民</div>
-        <div class="row"><i class="dot" style="background:{C.civilian}"></i>生きている</div>
-        <div class="row"><i class="dot" style="background:{C.dead}"></i>亡くなった</div>
-        <div class="row">
-          <i class="ring" style="border-color:{C.ring}"><i class="dot in" style="background:{C.civilian}"></i></i>
-          輪：体力（短いほど少ない）
-        </div>
-        <div class="row"><img src={waitUrl} alt="" />搬送待ち</div>
+        {#if $viewFeatures.burial}
+          <div class="row"><i class="dot" style="background:{C.civilian}"></i>生きている</div>
+          <div class="row"><i class="dot" style="background:{C.dead}"></i>亡くなった</div>
+          <div class="row">
+            <i class="ring" style="border-color:{C.ring}"><i class="dot in" style="background:{C.civilian}"></i></i>
+            輪：体力（短いほど少ない）
+          </div>
+        {:else}
+          <div class="row">
+            <i class="dot" style="background:{C.civilian}"></i><i class="dot" style="background:{C.dead}"></i>
+            体力（多い：緑 → 少ない：黒）
+          </div>
+        {/if}
+        {#if $viewFeatures.waiting}
+          <div class="row"><img src={waitUrl} alt="" />搬送待ち</div>
+        {/if}
       </div>
       <div class="col">
         <div class="sub">救助隊</div>
         <div class="row"><i class="dot" style="background:{C.fire}"></i><i class="dot" style="background:{C.rescue}"></i>消防隊（救助中は橙）</div>
         <div class="row"><i class="dot" style="background:{C.ambulance}"></i><i class="dot" style="background:{C.carry}"></i>救急隊（搬送中は黄）</div>
         <div class="row"><i class="dot" style="background:{C.police}"></i>土木隊</div>
-        <div class="row">
-          <i class="bub dashed" style="border-color:{C.rescue}"></i>向かっている
-          <i class="bub" style="border-color:{C.rescue}"></i>作業中
-        </div>
+        {#if $viewFeatures.bubble}
+          <div class="row">
+            <i class="bub dashed" style="border-color:{C.rescue}"></i>向かっている
+            <i class="bub" style="border-color:{C.rescue}"></i>作業中
+          </div>
+        {/if}
       </div>
       <div class="col">
         <div class="sub">町</div>
         <div class="row"><i class="sq" style="background:{C.refuge}"></i>避難所</div>
-        <div class="row"><i class="sq" style="background:{C.buried}"></i>埋まっている人がいる建物</div>
+        {#if $viewFeatures.burial}
+          <div class="row"><i class="sq" style="background:{C.buried}"></i>埋まっている人がいる建物</div>
+        {/if}
         <div class="row"><i class="sq" style="background:{C.blockade}"></i>瓦礫</div>
         <div class="row"><i class="sq frame" style="border-color:{C.clear}"></i>瓦礫を取り除く範囲</div>
       </div>

@@ -94,6 +94,22 @@ export const hiddenChannels = writable<Set<number>>(new Set());
 export type LayerCategory = |"civilian" | "ambulance" | "fire" | "police" | "building" | "blockade" | "refuge" | "path" | "rescueTargets";
 
 export const hiddenLayers = writable<Set<LayerCategory>>(new Set());
+
+// 後から足した表示の、オン・オフ（オフにすると、その分は、元の SimScope の画面になる）
+export type ViewFeature = "burial" | "bubble" | "waiting" | "carryLine" | "result" | "flowBar" | "related" | "legend" | "intro";
+const VIEW_FEATURE_KEYS: ViewFeature[] = ["burial", "bubble", "waiting", "carryLine", "result", "flowBar", "related", "legend", "intro"];
+export const viewFeatures = writable<Record<ViewFeature, boolean>>(
+  Object.fromEntries(VIEW_FEATURE_KEYS.map((k) => [k, true])) as Record<ViewFeature, boolean>,
+);
+// 全部まとめて、オン・オフ
+export function setAllViewFeatures(on: boolean) {
+  viewFeatures.set(Object.fromEntries(VIEW_FEATURE_KEYS.map((k) => [k, on])) as Record<ViewFeature, boolean>);
+}
+// 1つだけ、オン・オフ
+export function toggleViewFeature(key: ViewFeature) {
+  viewFeatures.update((v) => ({ ...v, [key]: !v[key] }));
+}
+
 //export const layerPanelOpen = writable(false);
 export const multiLogMode = writable(false);
 export const multiLogSync = writable(true);
