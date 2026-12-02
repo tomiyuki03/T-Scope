@@ -138,6 +138,12 @@ const en = {
   "flow.approach": "Heading",
   "flow.clear": "Clearing",
   "flow.after": "in ",
+  "result.title": "Rescue Progress",
+  "result.total": "Civilians",
+  "result.waiting": "Waiting",
+  "result.carried": "Carried",
+  "result.selfEvac": "Self-evacuated",
+  "result.dead": "Dead",
 } as const;
 
 type TranslationKey = keyof typeof en;
@@ -276,6 +282,12 @@ const ja: Record<TranslationKey, string> = {
   "flow.approach": "向かう",
   "flow.clear": "清掃",
   "flow.after": "あと",
+  "result.title": "救助の成果",
+  "result.total": "市民",
+  "result.waiting": "搬送待ち",
+  "result.carried": "搬送された",
+  "result.selfEvac": "自力で避難",
+  "result.dead": "亡くなった",
 };
 
 export const dictionaries: Record<Locale, Record<TranslationKey, string>> = {
