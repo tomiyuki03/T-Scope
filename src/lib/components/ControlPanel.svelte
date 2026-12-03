@@ -650,7 +650,7 @@
   }
 
   .lang-switch button {
-    min-width: 34px;
+    min-width: 30px;
     height: 22px;
     border: none;
     border-right: 1px solid rgba(var(--accent-rgb),0.16);
@@ -1058,7 +1058,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     min-height: 22px;
   }
 
