@@ -65,11 +65,12 @@ section { display: none; }
 section.now { display: contents; }
 
 /* ふりがな
-   ふつうのrubyだと読みが長いとき漢字が離れる（救 助 隊）→rtを上に浮かせる
+   ふつうのrubyだと読みが長いとき漢字が離れる（救 助 隊）し、Safariでは位置がずれる
+   →rubyタグは使わず、span の ::before に読みを入れて、上に浮かせる
    ふりがなのある行の上はpadding-topで空ける */
-ruby { display: inline-block; position: relative; line-height: 1; }
-rt {
-  display: block;
+.rb { display: inline-block; position: relative; line-height: 1; }
+.rb::before {
+  content: attr(data-y);
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: 100%; margin-bottom: .14em;
   white-space: nowrap;
@@ -183,7 +184,7 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
 .sw { display: flex; gap: 1.6cqw; align-items: flex-start; justify-content: center; }
 .sw div { display: flex; flex-direction: column; align-items: center; gap: .6cqw; min-width: 5cqw; }
 .sw i { width: 4.6cqw; height: 4.6cqw; border-radius: 50%; border: .15cqw solid rgba(0, 0, 0, .25); }
-.sw span { font-size: 1.4cqw; line-height: 1.2; padding-top: .6em; white-space: nowrap; }
+.sw div > span { font-size: 1.4cqw; line-height: 1.2; padding-top: .6em; white-space: nowrap; }
 .step .sw i { width: 3.4cqw; height: 3.4cqw; }
 
 .play {
@@ -202,7 +203,7 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
   cursor: pointer;
 }
 .nav button.primary { background: var(--accent); color: #fff; }
-.nav button.primary rt { color: #dfe8f8; }
+.nav button.primary .rb::before { color: #dfe8f8; }
 .nav button:disabled { visibility: hidden; }
 
 /* 最後のページの題は赤 */
@@ -491,7 +492,7 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
 <div class="thumbs" id="thumbs"></div>
 
 <script>
-// {漢字|よみ} → ruby
+// {漢字|よみ} → <span class="rb" data-y="よみ">漢字</span>（rubyタグは使わない。Safariでずれるため）
 // 漢字＋送り仮名・助詞＋句読点，カタカナ語はまとめてnowrap（語の途中で改行しないように）
 const RUBY = /\{([^|{}]+)\|([^{}]+)\}([ぁ-んー]*[、。，．」』）！？]*)/g;
 const KANA = /([ァ-ヶー]+[ぁ-ん]*[、。，．」』）！？]*)/g;
@@ -505,7 +506,7 @@ function toRuby(el) {
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(KANA, '<span class="nw">$1</span>')
       .replace(RUBY, (m, kanji, yomi, tail) => {
-        const r = `<ruby>${kanji}<rt>${yomi}</rt></ruby>`;
+        const r = `<span class="rb" data-y="${yomi}">${kanji}</span>`;
         return tail ? `<span class="nw">${r}${tail}</span>` : r;
       });
     node.replaceWith(...span.childNodes);
