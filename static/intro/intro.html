@@ -2,8 +2,8 @@
 <!--
   再生前の説明スライド
   画像は images/ に置く
-  ふりがなは {漢字|よみ} （下の script で ruby にする）
-  1枚＝1つの <section>
+  ふりがなは {漢字|よみ} で書く（下の script で ruby にする）
+  1枚＝1つの <section>．順番どおりに出る
 -->
 <html lang="ja">
 <head>
@@ -32,11 +32,15 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 
+/* 下のサムネイルの幅（高さはこの9/16） */
+:root { --th: min(8vw, 12vh); }
+
 body {
   font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
   color: var(--text);
   background: #aab1bd;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.4vh;
 }
 
 /* スライドの枠
@@ -44,7 +48,7 @@ body {
    中の大きさは全部cqw（1cqw＝枠の幅の1%）→画面の大きさが変わっても見た目は同じ
    見出し／本文／ボタンの3段 */
 .slide {
-  width: min(94vw, calc(94vh * 16 / 9));
+  width: min(94vw, calc((92vh - var(--th) * 9 / 16 - 1.4vh) * 16 / 9));   /* 下のサムネイルの分を空ける */
   aspect-ratio: 16 / 9;
   background: #fff;
   border-radius: 1.4cqw;
@@ -113,7 +117,7 @@ rt {
   margin-bottom: .4cqw;
 }
 .lab { font-weight: 800; font-size: 2.05cqw; line-height: 1.3; margin-top: 1.1cqw; padding-top: .5em; }
-.txt { font-size: 1.75cqw; line-height: 2.05; margin-top: .5cqw; padding-top: .45em; text-align: left; }
+.txt { font-size: 1.75cqw; line-height: 2.05; margin-top: .5cqw; padding-top: .45em; text-align: center; }
 
 /* カードを矢印でつなぐ（3つの隊） */
 .flow { display: grid; grid-template-columns: 1fr 2.6cqw 1fr 2.6cqw 1fr; gap: .8cqw; }
@@ -143,10 +147,10 @@ rt {
 .step .txt { font-size: 1.85cqw; margin: 0; }
 
 /* 左に文，右に画像（1枚目） */
-.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.6cqw; align-items: center; height: 100%; }
+.hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 2.6cqw; align-items: center; height: 100%; }
 .hero .lead { font-size: 2.05cqw; line-height: 2.35; }
 .hero .lead p { margin-bottom: .6em; }
-.hero img { width: 100%; max-height: 34cqw; object-fit: contain; border-radius: 1cqw; background: #c3c8d1; }
+.hero img { width: 100%; max-height: 40cqw; object-fit: contain; border-radius: 1cqw; background: #c3c8d1; }
 
 /* 2つ並べる（比較） */
 .pair .card { padding: 1cqw; }
@@ -170,9 +174,9 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
 }
 .bubble.dashed { border-style: dashed; }
 .bubble img { width: 7cqw; height: 7cqw; object-fit: contain; }
-.bubble:after {                         /* しっぽ */
-  content: ""; position: absolute; bottom: -1.5cqw; left: 50%; transform: translateX(-50%);
-  border: 1cqw solid transparent; border-top: 1.2cqw solid var(--c);
+.bubble:after {                         /* しっぽ．枠の下から下向きに出す */
+  content: ""; position: absolute; bottom: -1.6cqw; left: 50%; transform: translateX(-50%);
+  border: .9cqw solid transparent; border-top: 1.2cqw solid var(--c); border-bottom: 0;
 }
 
 /* 色の見本（丸＋名前） */
@@ -200,9 +204,41 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
 .nav button.primary { background: var(--accent); color: #fff; }
 .nav button.primary rt { color: #dfe8f8; }
 .nav button:disabled { visibility: hidden; }
-.dots { display: flex; gap: .8cqw; }
-.dots i { width: 1cqw; height: 1cqw; border-radius: 50%; background: #d3d8e1; }
-.dots i.on { background: var(--accent); width: 2.4cqw; border-radius: .5cqw; }
+
+/* 最後のページの題は赤 */
+.head h1.red { color: #c8322b; border-left-color: #c8322b; }
+
+/* テーマのポスター（テーマポスター.pdf を横向きに組み直した） */
+.poster {
+  display: grid; grid-template-columns: 1.25fr 1fr; gap: 2.4cqw; align-items: center;
+  background: #f9f8ed; border-top: .8cqw solid #096e65; border-radius: 1cqw;
+  padding: 1.8cqw 2.2cqw;
+}
+.poster img { width: 100%; border-radius: .6cqw; display: block; }
+.poster .tag { font-size: 1.2cqw; font-weight: 800; color: #096e65; line-height: 1; margin-bottom: .6cqw; }
+.poster h2 { margin: 0; font-size: 3.3cqw; line-height: 1.5; font-weight: 900; color: #163632; padding-top: .3em; }
+.poster h3 { margin: .2cqw 0 1.2cqw; font-size: 2cqw; line-height: 1.6; font-weight: 800; color: #096e65; padding-top: .3em; }
+.poster p { margin: 0; font-size: 1.55cqw; line-height: 2.1; }
+.poster .call { margin-top: 1.2cqw; font-size: 2.2cqw; line-height: 1.75; font-weight: 900; color: #b42c29; padding-top: .3em; }
+
+/* 下のサムネイル．押すとそのページへ
+   中身は各ページの複製．大きさはcqwなので，小さい枠でも同じ見た目で縮む */
+.thumbs { display: flex; gap: .6vw; }
+.thumb {
+  width: var(--th); aspect-ratio: 16 / 9; padding: 0;
+  container-type: inline-size;
+  background: #fff; border: none; border-radius: .5vw; overflow: hidden;
+  box-shadow: 0 .3vh 1vh rgba(0, 0, 0, .2);
+  outline: .25vw solid transparent; outline-offset: .15vw;
+  opacity: .7; cursor: pointer;
+}
+.thumb:hover { opacity: 1; }
+.thumb.on { opacity: 1; outline-color: var(--accent); }
+.mini {
+  height: 100%; pointer-events: none; text-align: left;
+  display: grid; grid-template-rows: auto 1fr 6cqw;   /* 下はボタンの段の分 */
+  padding: 2.4cqw 3.4cqw 0;
+}
 </style>
 </head>
 
@@ -219,7 +255,7 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
         <p>{道|みち}は{瓦礫|がれき}で{塞|ふさ}がれ、{建物|たてもの}の{下|した}に{埋|う}まっている{人|ひと}がいます。</p>
         <p>これから、{救助隊|きゅうじょたい}が{市民|しみん}を{助|たす}ける{様子|ようす}を{見|み}ます。</p>
       </div>
-      <img src="images/overview.jpg" alt="地震が起きた直後の町の全体">   <!-- rescue.log.7z ステップ2 -->
+      <img src="images/overview.jpg" alt="地震が起きた後の町の全体">   <!-- rescue-A.log.7z ステップ70（吹き出しが写るように） -->
     </div>
   </div>
 </section>
@@ -290,22 +326,21 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
         <div class="vis">
           <div class="sw">
             <div><i style="background: var(--civ-full)"></i><span>{元気|げんき}</span></div>
-            <div><i style="background: var(--civ-half)"></i></div>
             <div><i style="background: var(--civ-dead)"></i><span>{死亡|しぼう}した</span></div>
           </div>
         </div>
         <div class="lab">{市民|しみん}</div>
-        <div class="txt">{丸|まる}の{色|いろ}が{体力|たいりょく}です。{黒|くろ}に{近|ちか}いほど{体力|たいりょく}が{少|すく}なく、{真|ま}っ{黒|くろ}は{死亡|しぼう}した{人|ひと}です。</div>
+        <div class="txt">{丸|まる}は{緑|みどり}です。{死亡|しぼう}した{人|ひと}は{黒|くろ}になります。</div>
       </div>
       <div class="card">
-        <div class="vis"><img class="shot" src="images/buried-ring.png" alt="埋まっている市民の周りの輪"></div>   <!-- ステップ80 -->
+        <div class="vis"><img class="shot" src="images/buried-purple.png" alt="埋まっている市民の周りの輪"></div>   <!-- rescue-A.log.7z ステップ110（develop 8789365） -->
         <div class="lab">{埋|う}まっている{人|ひと}</div>
-        <div class="txt">{周|まわ}りに{輪|わ}が{出|で}ます。{輪|わ}が{短|みじか}くなるほど、{助|たす}け{出|だ}すまであと{少|すこ}し。</div>
+        <div class="txt">{周|まわ}りの{輪|わ}は{体力|たいりょく}です。{輪|わ}が{短|みじか}いほど、{体力|たいりょく}が{少|すく}ない。</div>
       </div>
       <div class="card">
         <div class="vis"><img class="icon" src="images/wait-stretcher.png" alt=""></div>
         <div class="lab">{運|はこ}ばれるのを{待|ま}つ{人|ひと}</div>
-        <div class="txt">{横|よこ}に{担架|たんか}の{印|しるし}が{出|で}ます。</div>
+        <div class="txt">{横|よこ}に{担架|たんか}の{印|しるし}と、{体力|たいりょく}の{輪|わ}が{出|で}ます。</div>
       </div>
     </div>
     <div class="foot">{避難所|ひなんじょ}に{着|つ}いた{人|ひと}には、{何|なに}も{出|で}ません。</div>
@@ -318,17 +353,22 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
   <div class="body">
     <div class="cards">
       <div class="card">
-        <div class="vis"><img class="shot" src="images/refuge.png" alt="避難所（緑の建物）"></div>   <!-- ステップ40 -->
+        <div class="vis"><img class="shot" src="images/refuge.png" alt="避難所（緑の建物）"></div>   <!-- rescue-A.log.7z ステップ40 -->
         <div class="lab">{避難所|ひなんじょ}</div>
         <div class="txt">{緑|みどり}の{建物|たてもの}。{怪我|けが}をした{人|ひと}が{運|はこ}ばれる{場所|ばしょ}です。</div>
       </div>
       <div class="card">
-        <div class="vis"><img class="shot" src="images/blockade.png" alt="道の上の瓦礫（黒）"></div>   <!-- ステップ40 -->
+        <div class="vis"><img class="shot" src="images/blockade.png" alt="道の上の瓦礫（黒）"></div>   <!-- rescue-A.log.7z ステップ40 -->
         <div class="lab">{瓦礫|がれき}</div>
         <div class="txt">{道|みち}の{上|うえ}の{黒|くろ}いもの。{道|みち}を{塞|ふさ}いでいます。</div>
       </div>
       <div class="card">
-        <div class="vis"><img class="shot" src="images/clear-area.png" alt="土木隊の前に伸びるピンクのエリア"></div>   <!-- ステップ40 -->
+        <div class="vis"><img class="shot" src="images/buried-purple.png" alt="市民が埋まっている紫の建物"></div>
+        <div class="lab">{紫|むらさき}の{建物|たてもの}</div>
+        <div class="txt">{人|ひと}が{埋|う}まっている{建物|たてもの}。{色|いろ}が{濃|こ}いほど、{深|ふか}く{埋|う}まっています。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/clear-area.png" alt="土木隊の前に伸びるピンクのエリア"></div>   <!-- rescue-A.log.7z ステップ40 -->
         <div class="lab">{瓦礫|がれき}を{取|と}り{除|のぞ}くエリア</div>
         <div class="txt">{土木隊|どぼくたい}の{前|まえ}に{伸|の}びるピンクのエリア。この{中|なか}の{瓦礫|がれき}を{取|と}り{除|のぞ}いています。</div>
       </div>
@@ -344,42 +384,61 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
       <div class="card">
         <div class="vis"><img class="shot all" src="images/score-panel.png" alt="スコアのパネル"></div>
         <div class="lab">{左|ひだり}の{数字|すうじ}</div>
-        <div class="txt">スコアは、{生|い}きている{人|ひと}が{多|おお}く、{怪我|けが}が{軽|かる}いほど{大|おお}きくなります。</div>   <!-- ScorePanel.svelte の計算 -->
+        <div class="txt">スコアは、{生|い}きている{人|ひと}が{多|おお}く、みんなの{体力|たいりょく}の{合計|ごうけい}が{多|おお}いほど{大|おお}きくなります。</div>   <!-- ScorePanel.svelte の計算 -->
       </div>
       <div class="card">
-        <div class="vis"><img class="shot all" src="images/civilian-panel.png" alt="市民ステータスの一覧"></div>
-        <div class="lab">{右下|みぎした}の{一覧|いちらん}</div>
-        <div class="txt">{助|たす}けが{必要|ひつよう}な{人|ひと}と、その{体力|たいりょく}です。</div>
+        <div class="vis"><img class="shot all" src="images/result-panel.png" alt="救助の成果のパネル"></div>   <!-- ResultPanel.svelte -->
+        <div class="lab">{上|うえ}の{真|ま}ん{中|なか}の{数字|すうじ}</div>
+        <div class="txt">{救助|きゅうじょ}の{成果|せいか}です。{運|はこ}ばれるのを{待|ま}つ{人|ひと}、{避難所|ひなんじょ}へ{運|はこ}ばれた{人|ひと}、{自分|じぶん}で{避難|ひなん}した{人|ひと}、{亡|な}くなった{人|ひと}の{数|かず}です。</div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 7 比較 -->
+<!-- 7 詳細画面 -->
 <section>
-  <div class="head"><h1>{2|ふた}つのチームを{見比|みくら}べよう</h1></div>
+  <div class="head"><h1>{画面|がめん}の{見|み}かた（5）くわしく{見|み}る</h1></div>
+  <div class="body">
+    <div class="cards">
+      <div class="card">
+        <div class="vis"><img class="shot" src="images/detail-view.jpg" alt="右に出る詳細画面"></div>   <!-- rescue-A.log.7z ステップ116，搬送中の救急隊 -->
+        <div class="lab">{救助隊|きゅうじょたい}や{市民|しみん}を{押|お}すと</div>
+        <div class="txt">{右|みぎ}に{大|おお}きな{画面|がめん}が{出|で}ます。{押|お}したものを、{自動|じどう}で{追|お}いかけます。</div>
+      </div>
+      <div class="card">
+        <div class="vis"><img class="shot all" src="images/info-panel.png" alt="右上に出る建物の情報"></div>   <!-- InfoPanel -->
+        <div class="lab">{建物|たてもの}や{道|みち}を{押|お}すと</div>
+        <div class="txt">{右上|みぎうえ}に、その{建物|たてもの}や{道|みち}の{様子|ようす}が{出|で}ます。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 比較（複数ログの機能の紹介） -->
+<section>
+  <div class="head"><h1>{2|ふた}つのチームを{比|くら}べる{画面|がめん}</h1></div>
   <div class="body">
     <div>
-      <p>{左|ひだり}と{右|みぎ}の{画面|がめん}は、{同|おな}じ{町|まち}で{同|おな}じ{地震|じしん}が{起|お}きたときの{様子|ようす}です。</p>
-      <p>{違|ちが}うのは、{救助隊|きゅうじょたい}の{動|うご}き{方|かた}です。チームごとに、{動|うご}き{方|かた}を{考|かんが}えています。</p>
-      <p>「{同期|どうき}ON」のときは、{2|ふた}つの{画面|がめん}が{同|おな}じ{時間|じかん}で{動|うご}きます。どこが{違|ちが}うか、{見比|みくら}べてみよう。</p>
+      <p>{2|ふた}つのチームの{画面|がめん}を、{左|ひだり}と{右|みぎ}に{並|なら}べて{見|み}ることもできます。</p>
+      <p>{2|ふた}つは{同|おな}じ{町|まち}で{同|おな}じ{地震|じしん}が{起|お}きたときの{様子|ようす}で、{違|ちが}うのは{救助隊|きゅうじょたい}の{動|うご}き{方|かた}です。</p>
+      <p>「{同期|どうき}ON」のときは、{2|ふた}つの{画面|がめん}が{同|おな}じ{時間|じかん}で{動|うご}きます。</p>
     </div>
     <div class="cards pair">
       <div class="card">
-        <div class="vis"><img class="shot" src="images/overview.jpg" alt="左の画面"></div>
+        <div class="vis"><img class="shot" src="images/overview-a.jpg" alt="左の画面"></div>   <!-- rescue-A.log.7z ステップ120 -->
         <div class="lab">チームA</div>
       </div>
       <div class="card">
-        <div class="vis"><img class="shot" src="images/overview.jpg" alt="右の画面"></div>
+        <div class="vis"><img class="shot" src="images/overview-b.jpg" alt="右の画面"></div>   <!-- rescue.log.7z ステップ120 -->
         <div class="lab">チームB</div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 8 最初の一歩 -->
+<!-- 9 最初の一歩 -->
 <section>
-  <div class="head"><h1>まずは、ここを{押|お}してみよう</h1></div>
+  <div class="head"><h1 class="red">まずは、ここを{押|お}してみよう</h1></div>
   <div class="body">
     <div class="steps">
       <div class="step">
@@ -389,8 +448,8 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
       </div>
       <div class="step">
         <div class="num">2</div>
-        <div class="vis"><div class="sw"><div><i style="background: var(--civ-full)"></i></div></div></div>
-        <div class="txt">{地図|ちず}の{市民|しみん}（{丸|まる}）を、{1人|ひとり}{押|お}してみよう。</div>
+        <div class="vis"><img class="shot" src="images/buried-purple.png" alt="輪が付いた市民"></div>   <!-- rescue-A.log.7z ステップ110，市民 103141864 が真ん中 -->
+        <div class="txt">{輪|わ}が{付|つ}いた{市民|しみん}を、{1人|ひとり}{押|お}してみよう。</div>
       </div>
       <div class="step">
         <div class="num">3</div>
@@ -402,14 +461,34 @@ img.icon { width: 100%; height: 100%; max-height: 13cqw; object-fit: contain; }
   </div>
 </section>
 
+<!-- 10 テーマのポスター -->
+<section>
+  <div class="head"><h1>{今回|こんかい}のテーマ</h1></div>
+  <div class="body">
+    <div class="poster">   <!-- テーマポスター.pdf の文と絵 -->
+      <img src="images/poster-art.jpg" alt="地震のあとの街で救助隊が人を助けている絵">
+      <div>
+        <div class="tag">わくわくワールド　T-Scope</div>
+        <h2>AIの{救助隊|きゅうじょたい}が{街|まち}を{守|まも}る！</h2>
+        <h3>{地震|じしん}のあとの{救助|きゅうじょ}をのぞいてみよう</h3>
+        <p>この{画面|がめん}の{街|まち}で{地震|じしん}が{起|お}きました。</p>
+        <p>AIの{救助隊|きゅうじょたい}が、{埋|う}まった{人|ひと}を{助|たす}け{出|だ}したり、{避難所|ひなんじょ}へ{運|はこ}んだりして、{街|まち}の{人|ひと}を{守|まも}ります。</p>
+        <div class="call">{救急隊|きゅうきゅうたい}がどうやって{人|ひと}を{助|たす}けているか、{見|み}てみよう！</div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- 下のボタン -->
 <div class="nav">
   <button id="prev">{戻|もど}る</button>
-  <div class="dots" id="dots"></div>
   <button id="next" class="primary">{次|つぎ}へ</button>
 </div>
 
 </div>
+
+<!-- サムネイル（下のscriptで作る） -->
+<div class="thumbs" id="thumbs"></div>
 
 <script>
 // {漢字|よみ} → ruby
@@ -447,12 +526,26 @@ toRuby(document.getElementById("slide"));
 const nextLabel = next.innerHTML;
 const startLabel = (() => { const b = document.createElement("b"); b.textContent = "{始|はじ}める"; toRuby(b); return b.innerHTML; })();
 
+// サムネイル：各ページの見出しと本文を複製して小さい枠に入れる
+const thumbs = pages.map((sec, i) => {
+  const t = document.createElement("button");
+  t.className = "thumb";
+  t.title = `${i + 1}`;
+  const mini = document.createElement("div");
+  mini.className = "mini";
+  for (const part of sec.children) mini.appendChild(part.cloneNode(true));
+  t.appendChild(mini);
+  t.onclick = () => show(i);
+  document.getElementById("thumbs").appendChild(t);
+  return t;
+});
+
 function show(i) {
   now = Math.max(0, Math.min(i, pages.length - 1));
   pages.forEach((sec, k) => sec.classList.toggle("now", k === now));
   prev.disabled = now === 0;
   next.innerHTML = now === pages.length - 1 ? startLabel : nextLabel;
-  document.getElementById("dots").innerHTML = pages.map((_, k) => `<i class="${k === now ? "on" : ""}"></i>`).join("");
+  thumbs.forEach((t, k) => t.classList.toggle("on", k === now));
 }
 
 prev.onclick = () => show(now - 1);
