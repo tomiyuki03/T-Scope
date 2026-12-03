@@ -110,6 +110,17 @@ export function toggleViewFeature(key: ViewFeature) {
   viewFeatures.update((v) => ({ ...v, [key]: !v[key] }));
 }
 
+// 元からあるパネルの、表示・非表示（一般の人には要らないものを隠せる）。「すべてオン／オフ」とは別
+export type PanelKey = "civilianStatus" | "channel" | "idleAgents";
+export const visiblePanels = writable<Record<PanelKey, boolean>>({
+  civilianStatus: true,
+  channel: true,
+  idleAgents: true,
+});
+export function togglePanel(key: PanelKey) {
+  visiblePanels.update((v) => ({ ...v, [key]: !v[key] }));
+}
+
 //export const layerPanelOpen = writable(false);
 export const multiLogMode = writable(false);
 export const multiLogSync = writable(true);

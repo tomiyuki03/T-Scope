@@ -37,6 +37,7 @@
     seekToStepLocal,
     setSelectRoute,
     viewFeatures,
+    visiblePanels,
     setAllViewFeatures,
   } from "$lib/stores/simulation";
   import { base } from "$app/paths";
@@ -248,11 +249,11 @@
         <ControlPanel />
         <TeamNamePanel />
         <ScorePanel />
-        <ChannelFilterPanel />
+        {#if $visiblePanels.channel}<ChannelFilterPanel />{/if}
       </div>
-      <IdleAgentsPanel leftOffset={leftOffset + PANEL_GAP} />
+      {#if $visiblePanels.idleAgents}<IdleAgentsPanel leftOffset={leftOffset + PANEL_GAP} />{/if}
       <InfoPanel />
-      <CivilianStatusPanel />
+      {#if $visiblePanels.civilianStatus}<CivilianStatusPanel />{/if}
       {#if $viewFeatures.result}<ResultPanel />{/if}
       {#if $viewFeatures.legend}<LegendPanel left={leftOffset + 40} />{/if}
     {/if}
