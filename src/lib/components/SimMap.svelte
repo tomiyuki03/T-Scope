@@ -33,6 +33,7 @@
     selectedId,
     simEvents,
     maxBuriedness,
+    viewFeatures,
   } from "$lib/stores/simulation";
   import type { OrthographicViewState, PickingInfo } from "@deck.gl/core";
   import { Deck, OrthographicView } from "@deck.gl/core";
@@ -357,6 +358,7 @@
     action?: AgentAction,
     carrying = false,
     hp = 10000,
+    general = true,
   ): [number, number, number, number] {
     if (
       urn === EntityURN.FIRE_BRIGADE &&
@@ -368,8 +370,13 @@
       return [255, 200, 60, 255]; // 市民搬送中: 黄色
     }
     if (urn === EntityURN.CIVILIAN) {
-      // 生きていれば緑、死亡は黒（体力は、まわりの輪で表す）
-      return hp > 0 ? [60, 200, 80, 255] : [10, 10, 10, 255];
+      if (!general) {
+       // 元の SimScope の表示：体力が多いほど緑、少ないほど黒
+       const t = Math.max(0, Math.min(1, hp / 10000));
+       return [Math.round(60 * t), Math.round(200 * t), Math.round(80 * t), 255];
+      }
+       // 生きていれば緑、死亡は黒（体力は、まわりの輪で表す）
+       return hp > 0 ? [60, 200, 80, 255] : [10, 10, 10, 255];
     }
     switch (urn) {
       case EntityURN.FIRE_BRIGADE:
@@ -467,9 +474,10 @@
       buriedByBuilding.set(h.position, Math.max(buriedByBuilding.get(h.position) ?? 0, h.buriedness));
     }
     const maxB = get(maxBuriedness);
-    // その建物の濃さを、0〜1 で返す
+    const general = get(viewFeatures).burial; // 埋没度の表示がオフなら、元の SimScope の表示
+    // その建物の濃さを、0〜1 で返す（オフなら、いつも 0）
     const buriedRatio = (id: number) =>
-      maxB > 0 ? Math.min(1, (buriedByBuilding.get(id) ?? 0) / maxB) : 0;
+      general && maxB > 0 ? Math.min(1, (buriedByBuilding.get(id) ?? 0) / maxB) : 0;
 
     // AK_CLEAR / AK_CLEAR_AREA
     const clearingTargets = new Set<number>();
@@ -721,6 +729,7 @@
             actions.get(d.id),
             carrierMap.has(d.id),
             d.hp,
+            general,
           );
           return [r, g, b, d.id === selId ? 220 : 60] as [
             number,
@@ -732,7 +741,7 @@
         getWidth: (d: HumanEntity) => (d.id === selId ? 400 : 200),
         widthMinPixels: 1,
         widthMaxPixels: 4,
-        updateTriggers: { getColor: [selId], getWidth: [selId] },
+        updateTriggers: { getColor: [selId, general], getWidth: [selId] },
       }),
 
       ...commLayers,
@@ -761,6 +770,8 @@
     hidden: Set<LayerCategory>,
     displayMode: "circle" | "emoji" = "emoji",
   ) {
+    const vf = get(viewFeatures); // 後から足した表示の、オン・オフ
+    const general = vf.burial;
     const agents: HumanEntity[] = [];
     const carrierMap = new Map<number, HumanEntity>();
     const carriedIds = new Set<number>();
@@ -813,7 +824,7 @@
       const gaugeAtlas = getGaugeAtlas(HP_STEPS);
       const gaugeLayer = new IconLayer({
         id: "civilian-gauge",
-        data: [...buried, ...waiting],
+        data: general ? [...buried, ...waiting] : [],
         getPosition: (d: HumanEntity) => [d.x, d.y],
         getIcon: (d: HumanEntity) => `g${Math.min(HP_STEPS, Math.max(1, Math.ceil(d.hp / 1000)))}`,
         getSize: 34,
@@ -825,7 +836,7 @@
       const waitAtlas = getWaitAtlas() ?? EMPTY_ATLAS;
       const waitLayer = new IconLayer({
         id: "civilian-waiting",
-        data: waitAtlas === EMPTY_ATLAS ? [] : waiting, 
+        data: waitAtlas === EMPTY_ATLAS || !vf.waiting ? [] : waiting,
         getPosition: (d: HumanEntity) => [d.x, d.y],
         getIcon: () => "wait",
         getSize: 20,
@@ -922,6 +933,7 @@
             actions.get(d.id),
             carrierMap.has(d.id),
             d.hp,
+            general,
           );
           if (perceivedIds && !perceivedIds.has(d.id) && d.id !== selId)
             return [r, g, b, 40];
@@ -935,7 +947,7 @@
           selectEntity((info.object as HumanEntity)?.id ?? null),
         updateTriggers: {
           getRadius: [selId],
-          getFillColor: [actions, perceivedIds],
+          getFillColor: [actions, perceivedIds, general],
         },
       });
       const bubbleAtlas = getBubbleAtlas() ?? EMPTY_ATLAS;     
@@ -944,7 +956,7 @@
 
       // 出す対象.絵がまだ無いとき,表示設定で隠しているとき,詳細画面のときは,空にする
       const pins: Pin[] =
-      bubbleAtlas === EMPTY_ATLAS || hidden.has("rescueTargets") || alwaysFollow ? [] : activeAgents; 
+      bubbleAtlas === EMPTY_ATLAS || !vf.bubble || hidden.has("rescueTargets") || alwaysFollow ? [] : activeAgents; 
       // 吹き出しのレイヤーを作る関数.minPx＝全体表示のときの大きさ(px)、maxPx＝拡大したときの最大(px)
       const pinLayer = (id: string, data: Pin[], minPx: number, maxPx: number) =>
       new IconLayer({
@@ -1080,7 +1092,7 @@
   // selId: 選択中のID。左の全体画面は suppressHighlight なので displaySelId ではなく元の selId を渡す
   function buildCarryLine(emap: Map<number, SimEntity>, selId: number | null) {
     // 詳細画面側（alwaysFollow）と、何も選んでいないときは、線なし
-    if (alwaysFollow || selId === null) return [];
+    if (alwaysFollow || selId === null || !get(viewFeatures).carryLine) return [];
 
     // 前回と同じステップ・同じログなら、前回の表を使い回す
     const step = get(currentStep);
@@ -1141,6 +1153,7 @@
       agentReceivedComms,
       hiddenChannels,
       hiddenLayers,
+      viewFeatures,
     ],
     ([$e, $pe, $pvm, $sel, $aa, $kc, $avi, $arc, $hc, $hl]) => ({
       //Tomi
@@ -1186,6 +1199,7 @@
       perceivedEntities,
       agentDisplayMode,
       hiddenLayers,
+      viewFeatures,
     ],
     ([$ae, $sel, $aa, $avi, $pvm, $pe, $adm, $hl]) => ({
       //Tomi

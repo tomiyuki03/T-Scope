@@ -1,5 +1,12 @@
 <script lang="ts">
-    import {hiddenLayers, type LayerCategory} from "$lib/stores/simulation/state";
+    import {
+        hiddenLayers,
+        setAllViewFeatures,
+        toggleViewFeature,
+        viewFeatures,
+        type LayerCategory,
+        type ViewFeature,
+    } from "$lib/stores/simulation/state";
 
     const categories: {key: LayerCategory, label: string}[] = [
         {key: "civilian", label: "市民"},
@@ -11,6 +18,19 @@
         {key: "refuge", label: "避難所"},
         {key: "path", label: "移動経路"},
         {key: "rescueTargets", label: "救助対象"},
+    ];
+
+    // 後から足した表示（オフにすると、元の SimScope の画面になる）
+    const features: {key: ViewFeature, label: string}[] = [
+        {key: "burial", label: "埋没度の表示"},
+        {key: "bubble", label: "吹き出し"},
+        {key: "waiting", label: "搬送待ちの印"},
+        {key: "carryLine", label: "搬送先の線"},
+        {key: "result", label: "救助の成果"},
+        {key: "flowBar", label: "流れの帯"},
+        {key: "related", label: "同じ対象の隊"},
+        {key: "legend", label: "凡例"},
+        {key: "intro", label: "説明"},
     ];
 
     function toggle(key: LayerCategory) {
@@ -30,6 +50,24 @@
            {@const hidden = $hiddenLayers.has(cat.key)}
            <button class="item-btn" class:hidden onclick={() => toggle(cat.key)}>
            {cat.label}
+           </button>
+        {/each}
+    </div>
+
+    <div class="divider"></div>
+    <div class="title">一般向けの表示</div>
+    <div class="pair">
+        <button class="item-btn small" onclick={() => setAllViewFeatures(true)}>すべてオン</button>
+        <button class="item-btn small" onclick={() => setAllViewFeatures(false)}>すべてオフ</button>
+    </div>
+    <div class="item-list">
+        {#each features as f}
+           <button
+               class="item-btn"
+               class:hidden={!$viewFeatures[f.key]}
+               onclick={() => toggleViewFeature(f.key)}
+           >
+           {f.label}
            </button>
         {/each}
     </div>
@@ -59,6 +97,16 @@
         flex-direction: column;
         gap: 3px;
     }
+    .divider {
+        height: 1px;
+        margin: 8px 0 6px;
+        background: var(--panel-border);
+    }
+    .pair {
+        display: flex;
+        gap: 3px;
+        margin-bottom: 3px;
+    }
     .item-btn {
         display: flex;
         align-items: center;
@@ -74,6 +122,12 @@
         transition:
         opacity 0.15s,
         background 0.15s;
+    }
+    .item-btn.small {
+        flex: 1;
+        justify-content: center;
+        padding: 3px 4px;
+        font-size: 11px;
     }
     .item-btn:hover {
         background: rgba(var(--accent-rgb), 0.22);

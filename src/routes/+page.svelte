@@ -36,6 +36,8 @@
     setStepRoute,
     seekToStepLocal,
     setSelectRoute,
+    viewFeatures,
+    setAllViewFeatures,
   } from "$lib/stores/simulation";
   import { base } from "$app/paths";
   import { onMount } from "svelte";
@@ -57,6 +59,11 @@
   let receivingViewportSync = false;
   let iframe1: HTMLIFrameElement ;
   let iframe2: HTMLIFrameElement ;
+
+    // URL に view=original があれば、後から足した表示を、最初から全部オフにする（元の SimScope の表示）
+  if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "original") {
+    setAllViewFeatures(false);
+  }
 
   onMount(async () => {
     const params = new URLSearchParams(window.location.search);
@@ -163,7 +170,7 @@
   let wasLoading = false;
   $effect(() => {
     const isLoading = $loading;
-    if (wasLoading && !isLoading && $maxStep > 0 && !embedded && !screenshotMode) {
+    if (wasLoading && !isLoading && $maxStep > 0 && !embedded && !screenshotMode && $viewFeatures.intro) {
       showIntro = true;
     }
     wasLoading = isLoading;
@@ -185,8 +192,8 @@
         <div style="flex: 1; height: 100%; position: relative;">
           <SimMap alwaysFollow={true} />
             {#if !screenshotMode}
-              <CivilianFlowBar />
-              <RelatedAgents />
+              {#if $viewFeatures.flowBar}<CivilianFlowBar />{/if}
+              {#if $viewFeatures.related}<RelatedAgents />{/if}
             {/if}
         </div>
       </div>
@@ -227,13 +234,15 @@
         表示設定
       </button>
 
-      <button
-        class="timeline-toggle"
-        style="left:{activeDrawer !==null ? TIMELINE_WIDTH : 0}px; top: calc(50% + 160px);"
-        onclick={() => (showIntro = true)}
-      >
-        説明
-      </button>
+      {#if $viewFeatures.intro}
+        <button
+          class="timeline-toggle"
+          style="left:{activeDrawer !==null ? TIMELINE_WIDTH : 0}px; top: calc(50% + 160px);"
+          onclick={() => (showIntro = true)}
+        >
+          説明
+        </button>
+      {/if}
 
       <div class="left-col" style="left:{leftOffset + PANEL_GAP}px">
         <ControlPanel />
@@ -244,8 +253,8 @@
       <IdleAgentsPanel leftOffset={leftOffset + PANEL_GAP} />
       <InfoPanel />
       <CivilianStatusPanel />
-      <ResultPanel />
-      <LegendPanel left={leftOffset + 40} />
+      {#if $viewFeatures.result}<ResultPanel />{/if}
+      {#if $viewFeatures.legend}<LegendPanel left={leftOffset + 40} />{/if}
     {/if}
 
     {#if $loading}
