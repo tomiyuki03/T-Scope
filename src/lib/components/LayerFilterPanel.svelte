@@ -2,9 +2,12 @@
     import {
         hiddenLayers,
         setAllViewFeatures,
+        togglePanel,
         toggleViewFeature,
+        visiblePanels,
         viewFeatures,
         type LayerCategory,
+        type PanelKey,
         type ViewFeature,
     } from "$lib/stores/simulation/state";
 
@@ -31,6 +34,13 @@
         {key: "related", label: "同じ対象の隊"},
         {key: "legend", label: "凡例"},
         {key: "intro", label: "説明"},
+    ];
+
+    // 元からあるパネル（一般の人には要らないものを隠せる）
+    const panels: {key: PanelKey, label: string}[] = [
+        {key: "civilianStatus", label: "市民ステータス"},
+        {key: "channel", label: "通信チャネル"},
+        {key: "idleAgents", label: "待機中の隊"},
     ];
 
     function toggle(key: LayerCategory) {
@@ -68,6 +78,20 @@
                onclick={() => toggleViewFeature(f.key)}
            >
            {f.label}
+           </button>
+        {/each}
+    </div>
+
+    <div class="divider"></div>
+    <div class="title">パネル</div>
+    <div class="item-list">
+        {#each panels as p}
+           <button
+               class="item-btn"
+               class:hidden={!$visiblePanels[p.key]}
+               onclick={() => togglePanel(p.key)}
+           >
+           {p.label}
            </button>
         {/each}
     </div>
