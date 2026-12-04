@@ -362,6 +362,35 @@
     return _gaugeAtlas;
   }
 
+    // ── 避難所の目印（建物の上の、小さい家のマーク） ──
+  let _refugeAtlas: EmojiAtlas | null = null;
+
+  function getRefugeAtlas(): EmojiAtlas {
+    if (_refugeAtlas) return _refugeAtlas;
+    const S = 64;
+    const canvas = document.createElement("canvas");
+    canvas.width = S;
+    canvas.height = S;
+    const ctx = canvas.getContext("2d")!;
+    ctx.beginPath();
+    ctx.roundRect(4, 4, S - 8, S - 8, 12);
+    ctx.fillStyle = "rgb(0,140,70)";
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "white";
+    ctx.stroke();
+    // 家の形（屋根・壁・入り口）
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.moveTo(32, 14); ctx.lineTo(51, 31); ctx.lineTo(45, 31); ctx.lineTo(45, 49);
+    ctx.lineTo(19, 49); ctx.lineTo(19, 31); ctx.lineTo(13, 31); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgb(0,140,70)";
+    ctx.fillRect(28, 37, 8, 12);
+    _refugeAtlas = { atlas: canvas.toDataURL(), mapping: { refuge: { x: 0, y: 0, width: S, height: S, anchorX: S / 2, anchorY: S / 2, mask: false } } };
+    return _refugeAtlas;
+  }
+
     // ── 搬送待ちのバッジ（担架の画像） ──
   let _waitAtlas: EmojiAtlas | null = null;
 
@@ -516,6 +545,7 @@
     const maxB = get(maxBuriedness);
     const general = get(viewFeatures).burial; // 埋没度の表示がオフなら、元の SimScope の表示
     const dark = get(theme) === "dark"; // ダークモードは、地図を元の SimScope の色にする
+    const refugeAtlas = getRefugeAtlas();
     // その建物の濃さを、0〜1 で返す（オフなら、いつも 0）
     const buriedRatio = (id: number) =>
       general && maxB > 0 ? Math.min(1, (buriedByBuilding.get(id) ?? 0) / maxB) : 0;
@@ -802,6 +832,21 @@
       }),
 
       ...moveLayers,
+
+      // 避難所の目印。表示設定でオフ、または「避難所」を隠しているときは、出さない
+      new IconLayer({
+        id: "refuge-marks",
+        data: refugeAtlas && get(viewFeatures).refugeMark && !hidden.has("refuge")
+          ? buildings.filter((b) => b.urn === EntityURN.REFUGE)
+          : [],
+        getPosition: (d: BuildingEntity) => [d.x, d.y],
+        getIcon: () => "refuge",
+        getSize: 20,
+        sizeUnits: "pixels",
+        iconAtlas: (refugeAtlas ?? EMPTY_ATLAS).atlas,
+        iconMapping: (refugeAtlas ?? EMPTY_ATLAS).mapping,
+        pickable: false,
+      }),
     ];
   }
 
