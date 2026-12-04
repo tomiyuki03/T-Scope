@@ -553,7 +553,7 @@
     flex-shrink: 0;
   }
   .ch-col.perceived {
-    color: #ffc840;
+    color: var(--warn);
   }
   .ch-col.actual {
     color: var(--muted);

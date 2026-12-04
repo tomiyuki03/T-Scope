@@ -1,6 +1,7 @@
 <script lang="ts">
   import waitUrl from "$lib/assets/icons/wait-stretcher.png";
   import { viewFeatures } from "$lib/stores/simulation/state";
+  import { theme } from "$lib/theme";
 
 
   // 左端からの位置（左の引き出しが開いているときは、押し出す）
@@ -9,7 +10,7 @@
   let open = $state(true);
 
   // 色は SimMap.svelte と同じ値（変えるときは、両方を直す）
-  const C = {
+  const C = $derived({
     civilian: "rgb(60,200,80)",
     dead: "rgb(10,10,10)",
     ring: "rgb(30,150,70)",
@@ -17,12 +18,12 @@
     rescue: "rgb(255,140,0)",
     ambulance: "rgb(240,240,240)",
     carry: "rgb(255,200,60)",
-    police: "rgb(30,90,220)",
+    police: $theme === "dark" ? "rgb(60,140,255)" : "rgb(30,90,220)",
     clear: "rgb(255,80,200)",
     refuge: "rgb(20,140,60)",
     buried: "rgb(125,60,170)",
-    blockade: "rgb(10,10,10)",
-  };
+    blockade: $theme === "dark" ? "rgb(200,160,40)" : "rgb(10,10,10)",
+  });
 </script>
 
 <div class="panel" style="left:{left}px">

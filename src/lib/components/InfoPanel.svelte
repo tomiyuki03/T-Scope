@@ -550,7 +550,7 @@
   }
 
   .pinned-label {
-    color: #ffc840;
+    color: var(--warn);
   }
 
   header {
@@ -678,7 +678,7 @@
   }
 
   .action-label {
-    color: #ffc840;
+    color: var(--warn);
     font-weight: 600;
   }
 
@@ -716,7 +716,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #ffc840;
+    color: var(--warn);
     margin-top: 4px;
     padding-top: 6px;
     border-top: 1px solid rgba(255, 200, 60, 0.2);
@@ -728,7 +728,7 @@
     background: none;
     border: 1px solid rgba(255, 200, 60, 0.3);
     border-radius: 4px;
-    color: #ffc840;
+    color: var(--warn);
     font-size: 11px;
     line-height: 1;
     padding: 2px 8px;
@@ -773,7 +773,7 @@
   }
   .btn.follow.active {
     border: 1px solid rgba(255, 200, 60, 0.5);
-    color: #ffc840;
+    color: var(--warn);
     background: rgba(255, 200, 60, 0.1);
   }
 
