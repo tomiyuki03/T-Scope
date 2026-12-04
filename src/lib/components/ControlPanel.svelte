@@ -12,7 +12,6 @@
     disconnectWS,
     entities,
     errorMsg,
-    agentDisplayMode,
     getCommandsAtStep,
     kernelConfig,
     loadFile,
@@ -60,7 +59,7 @@
   let rafId: number | null = null;
   let stepStartTime = 0;
   let nextSnapshot: Map<number, SimEntity> | null = null;
-  let playSpeed = $state(1); // steps/sec multiplier
+  let playSpeed = $state(0.5); // steps/sec multiplier 
   const SPEEDS = [0.5, 1, 2, 4, 8];
   const LOOP_WAIT_MS = 15000;
 
@@ -457,13 +456,6 @@
           onclick={() => { loopMode = !loopMode; if (!loopMode) stopPlayback(); }}
           title={loopMode ? $t("control.loopOff") : $t("control.loopOn")}
           aria-label={$t("control.loop")}>🔁</button
-        >
-        <button
-          class="btn icon"
-          class:active={$agentDisplayMode === "emoji"}
-          onclick={() => agentDisplayMode.update((v) => (v === "emoji" ? "circle" : "emoji"))}
-          title={$agentDisplayMode === "emoji" ? $t("control.emojiMode") : $t("control.circleMode")}
-          aria-label={$t("control.agentDisplay")}>{$agentDisplayMode === "emoji" ? "🚒" : "⬤"}</button
         >
         <div class="speed-btns">
           {#each SPEEDS as s}

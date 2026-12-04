@@ -37,6 +37,7 @@
   } from "$lib/stores/simulation";
   import type { OrthographicViewState, PickingInfo } from "@deck.gl/core";
   import { Deck, OrthographicView } from "@deck.gl/core";
+  import { theme } from "$lib/theme";
   import {
     IconLayer,
     LineLayer,
@@ -82,7 +83,7 @@
   const BURIED_DARK: [number, number, number] = [125, 60, 170];
 
   // buried: 埋没の濃さ（0 = 埋まっている市民がいない、1 = ログ全体で最大）
-  function buildingColor(e: BuildingEntity, buried = 0): [number, number, number, number] {
+  function buildingColor(e: BuildingEntity, buried = 0, dark = false): [number, number, number, number] {
     const f = e.fieryness;
     // Burning / burned state overrides facility color
     if (f >= 1 && f <= 3) return [255, Math.max(0, 180 - f * 50), 0, 230];
@@ -100,7 +101,8 @@
     if (base) return [...base, 240] as [number, number, number, number];
 
     // Regular building: brokenness が 1 以上で茶色
-    //return e.brokenness > 0 ? [112, 92, 76, 185] : [80, 100, 140, 220];
+    // ダークモードは、元の SimScope の色（壊れた建物は茶色、無傷は青）
+    if (dark) return e.brokenness > 0 ? [112, 92, 76, 185] : [80, 100, 140, 220];
     const v = Math.round(150 - e.brokenness * 0.5); // 無傷150 → 全壊100
     return [v, v, v, 255];
   }
@@ -384,7 +386,7 @@
       case EntityURN.AMBULANCE_TEAM:
         return [240, 240, 240, 255]; // 白
       case EntityURN.POLICE_FORCE:
-        return [30, 90, 220, 255];
+        return get(theme) === "dark" ? [60, 140, 255, 255] : [30, 90, 220, 255];
       default:
         return [200, 200, 200, 255];
     }
@@ -475,6 +477,7 @@
     }
     const maxB = get(maxBuriedness);
     const general = get(viewFeatures).burial; // 埋没度の表示がオフなら、元の SimScope の表示
+    const dark = get(theme) === "dark"; // ダークモードは、地図を元の SimScope の色にする
     // その建物の濃さを、0〜1 で返す（オフなら、いつも 0）
     const buriedRatio = (id: number) =>
       general && maxB > 0 ? Math.min(1, (buriedByBuilding.get(id) ?? 0) / maxB) : 0;
@@ -646,8 +649,9 @@
         data: roads,
         getPolygon: (d: RoadEntity) => d.apexes,
         getFillColor: (d: RoadEntity) =>
-          d.urn === EntityURN.HYDRANT ? [30, 100, 140, 220] : [200, 200, 200, 255],
-        getLineColor: [170, 170, 170, 255],
+          d.urn === EntityURN.HYDRANT ? [30, 100, 140, 220] : dark ? [45, 55, 70, 200] : [200, 200, 200, 255],
+        getLineColor: dark ? [70, 85, 105, 255] : [170, 170, 170, 255],
+        updateTriggers: { getFillColor: [dark], getLineColor: [dark] },
         lineWidthMinPixels: 0.5,
         pickable: true,
         onClick: (info: PickingInfo) =>
@@ -659,7 +663,7 @@
         data: buildings,
         getPolygon: (d: BuildingEntity) => d.apexes,
         getFillColor: (d: BuildingEntity) => {
-          const [r, g, b, a] = buildingColor(d, buriedRatio(d.id));
+          const [r, g, b, a] = buildingColor(d, buriedRatio(d.id), dark);
           if (perceivedIds && !perceivedIds.has(d.id))
             return [r, g, b, Math.round(a * 0.2)];
           return [r, g, b, a];
@@ -670,8 +674,8 @@
             : perceivedIds?.has(d.id)
               ? [0, 200, 180, 200]
               : perceivedIds
-                ? [90, 90, 90, 50]
-                : [90, 90, 90, 200],
+                ? dark ? [100, 120, 160, 50] : [90, 90, 90, 50]
+                : dark ? [100, 120, 160, 180] : [90, 90, 90, 200],
         lineWidthMinPixels: 1.5,
         pickable: true,
         onClick: (info: PickingInfo) =>
@@ -681,8 +685,9 @@
             buildings.map((b) => b.fieryness * 100 + b.brokenness),
             buildings.map((b) => buriedRatio(b.id)),
             perceivedIds,
+            dark,
           ],
-          getLineColor: [selId, perceivedIds],
+          getLineColor: [selId, perceivedIds, dark],
         },
       }),
 
@@ -692,7 +697,8 @@
         getPolygon: (d: BlockadeEntity) => d.apexes,
         getFillColor: (d: BlockadeEntity) =>
           perceivedIds && !perceivedIds.has(d.id)
-            ? [10, 10, 10, 40] : [10, 10, 10, 255],
+            ? dark ? [200, 160, 40, 40] : [10, 10, 10, 40]
+            : dark ? [200, 160, 40, 200] : [10, 10, 10, 255],
         getLineColor: (d: BlockadeEntity) =>
           d.id === selId
             ? [0, 220, 255, 255]
@@ -702,15 +708,15 @@
                 ? [255, 80, 200, 255]
                 : perceivedIds
                   ? [240, 200, 60, 60]
-                  : [100, 100, 100, 255],
+                  : dark ? [240, 200, 60, 255] : [100, 100, 100, 255],
         lineWidthMinPixels: 1,
         lineWidthMaxPixels: 4,
         pickable: true,
         onClick: (info: PickingInfo) =>
           selectEntity((info.object as BlockadeEntity)?.id ?? null),
         updateTriggers: {
-          getFillColor: [perceivedIds],
-          getLineColor: [selId, clearingTargets, perceivedIds],
+          getFillColor: [perceivedIds, dark],
+          getLineColor: [selId, clearingTargets, perceivedIds, dark],
         },
       }),
 
@@ -827,8 +833,13 @@
         data: general ? [...buried, ...waiting] : [],
         getPosition: (d: HumanEntity) => [d.x, d.y],
         getIcon: (d: HumanEntity) => `g${Math.min(HP_STEPS, Math.max(1, Math.ceil(d.hp / 1000)))}`,
-        getSize: 34,
-        sizeUnits: "pixels",
+        // 市民の丸と同じ「地図の単位」で大きさを決め、拡大すると、丸と一緒に大きくする
+        // 画面上では 34〜48px。選んでいる市民は丸が大きいので、輪も大きくする
+        getSize: (d: HumanEntity) => (d.id === selId ? 3072 : 1920),
+        sizeUnits: "common",
+        sizeMinPixels: 34,
+        sizeMaxPixels: 48,
+        updateTriggers: { getSize: [selId] },
         iconAtlas: gaugeAtlas.atlas,
         iconMapping: gaugeAtlas.mapping,
         pickable: false,
@@ -839,9 +850,9 @@
         data: waitAtlas === EMPTY_ATLAS || !vf.waiting ? [] : waiting,
         getPosition: (d: HumanEntity) => [d.x, d.y],
         getIcon: () => "wait",
-        getSize: 20,
+        getSize: 28,
         sizeUnits: "pixels",
-        getPixelOffset: [12, -12],
+        getPixelOffset: [18, -18],
         iconAtlas: waitAtlas.atlas,
         iconMapping: waitAtlas.mapping,
         pickable: false,
@@ -1052,7 +1063,10 @@
     if(!alwaysFollow || selId === null || !deck) return;
     const e = emap.get(selId);
     if (!e || !isAgent(e.urn)) return;
-    const h = e as HumanEntity;
+    let h = e as HumanEntity;
+    // 搬送中の市民は座標が (0,0) になるので、乗せている救急隊を追う
+    const carrier = e.urn === EntityURN.CIVILIAN ? emap.get(h.position) : undefined;
+    if (carrier?.urn === EntityURN.AMBULANCE_TEAM) h = carrier as HumanEntity;
     if (h.x == 0 && h.y == 0) return;
     deck.setProps({
       initialViewState: {
@@ -1154,6 +1168,7 @@
       hiddenChannels,
       hiddenLayers,
       viewFeatures,
+      theme,
     ],
     ([$e, $pe, $pvm, $sel, $aa, $kc, $avi, $arc, $hc, $hl]) => ({
       //Tomi
@@ -1200,6 +1215,7 @@
       agentDisplayMode,
       hiddenLayers,
       viewFeatures,
+      theme,
     ],
     ([$ae, $sel, $aa, $avi, $pvm, $pe, $adm, $hl]) => ({
       //Tomi

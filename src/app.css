@@ -16,13 +16,14 @@
   --accent: #1a63c0;
   --accent-rgb: 26, 99, 192;
   --ink-rgb: 0, 0, 0;
+  --warn: #8a5a00;
 }
 
 :root[data-theme="dark"] {
   --bg: #0d1117;
   --map-bg: #0d1117;
-  --panel-bg: rgba(34, 38, 46, 0.96);
-  --panel-border: rgba(255, 255, 255, 0.14);
+  --panel-bg: rgba(13, 20, 30, 0.92);
+  --panel-border: rgba(0, 200, 255, 0.2);
   --text: #c8d8e8;
   --text-2: #a8c8d8;
   --muted: #607080;
@@ -30,6 +31,7 @@
   --accent: #00c8ff;
   --accent-rgb: 0, 200, 255;
   --ink-rgb: 255, 255, 255;
+  --warn: #ffc840;
 }
 
 html, body {
