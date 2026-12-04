@@ -8,8 +8,9 @@
     SimEntity,
   } from "$lib/rcrs/types";
   import { CommandURN, EntityURN, isAgent, isBuilding } from "$lib/rcrs/urns";
-  import type { AgentAction, CommMessage } from "$lib/stores/simulation";
+  import type { AgentAction, CivilianStory, CommMessage } from "$lib/stores/simulation";
   import {
+    civilianStories,
     agentActions,
     agentDisplayMode,
     agentReceivedComms,
@@ -54,6 +55,14 @@
   import ambCarryUrl from "$lib/assets/icons/amb-carry.png";
   import policeClearUrl from "$lib/assets/icons/police-clear.png";
   import waitStretcherUrl from "$lib/assets/icons/wait-stretcher.png";
+  import freeUrl from "$lib/assets/icons/free.png";
+  import buriedUrl from "$lib/assets/icons/buried.png";
+  import refugeUrl from "$lib/assets/icons/refuge.png";
+  import deadUrl from "$lib/assets/icons/dead.png";
+  import deadFireUrl from "$lib/assets/icons/dead-fire.png";
+  import deadAmbUrl from "$lib/assets/icons/dead-amb.png";
+  import deadPoliceUrl from "$lib/assets/icons/dead-police.png";
+  import policeMoveUrl from "$lib/assets/icons/police-move.png";
 
   function selectEntity(id: number | null) {
     if (get(pinnedAgentId) !== null) inspectedId.set(id);
@@ -182,7 +191,10 @@
   };
 
   //吹き出しの種類
-  type BubbleKey = "amb-approach" | "amb-carry" | "fire-approach" | "fire-dig" | "police-clear";
+  type BubbleKey = "amb-approach" | "amb-carry" | "fire-approach" | "fire-dig" | "police-clear"
+    // 詳細画面で追いかけている対象に出すもの（帯と同じ絵）
+    | "civ-free" | "civ-buried" | "civ-rescue" | "civ-waiting" | "civ-carried" | "civ-refuge" | "civ-dead"
+    | "fire-move" | "amb-move" | "police-move" | "fire-dead" | "amb-dead" | "police-dead";
 
   interface BubbleDef {
     image: string;                          // 吹き出しの中に入れる画像のURL
@@ -196,7 +208,33 @@
     "fire-approach": { image: fireApproachUrl, color: ACTIVE_COLOR.rescue, dashed: true  },
     "fire-dig":      { image: fireDigUrl,      color: ACTIVE_COLOR.rescue, dashed: false },
     "police-clear":  { image: policeClearUrl,  color: ACTIVE_COLOR.clear,  dashed: false },
+    "civ-free":      { image: freeUrl,         color: [60, 200, 80],       dashed: false },
+    "civ-buried":    { image: buriedUrl,       color: [125, 60, 170],      dashed: false },
+    "civ-rescue":    { image: fireDigUrl,      color: ACTIVE_COLOR.rescue, dashed: false },
+    "civ-waiting":   { image: waitStretcherUrl, color: ACTIVE_COLOR.carry, dashed: false },
+    "civ-carried":   { image: ambCarryUrl,     color: ACTIVE_COLOR.carry,  dashed: false },
+    "civ-refuge":    { image: refugeUrl,       color: [20, 140, 60],       dashed: false },
+    "civ-dead":      { image: deadUrl,         color: [60, 60, 60],        dashed: false },
+    "fire-move":     { image: fireApproachUrl, color: [110, 120, 135],     dashed: false },
+    "amb-move":      { image: ambApproachUrl,  color: [110, 120, 135],     dashed: false },
+    "police-move":   { image: policeMoveUrl,   color: [110, 120, 135],     dashed: false },
+    "fire-dead":     { image: deadFireUrl,     color: [60, 60, 60],        dashed: false },
+    "amb-dead":      { image: deadAmbUrl,      color: [60, 60, 60],        dashed: false },
+    "police-dead":   { image: deadPoliceUrl,   color: [60, 60, 60],        dashed: false },
   }
+
+  // 市民の段階（帯の並び順）と、その吹き出し
+  const CIVILIAN_ORDER: (keyof CivilianStory)[] = ["free", "buried", "rescueStart", "waiting", "carried", "refuge", "dead"];
+  const CIVILIAN_BUBBLE: Record<keyof CivilianStory, BubbleKey> = {
+    free: "civ-free", buried: "civ-buried", rescueStart: "civ-rescue", waiting: "civ-waiting",
+    carried: "civ-carried", refuge: "civ-refuge", dead: "civ-dead",
+  };
+  // 救助隊が、作業をしていないとき（移動中）と、死亡したときの吹き出し
+  const IDLE_BUBBLE: Partial<Record<number, { move: BubbleKey; dead: BubbleKey }>> = {
+    [EntityURN.FIRE_BRIGADE]:   { move: "fire-move",   dead: "fire-dead" },
+    [EntityURN.AMBULANCE_TEAM]: { move: "amb-move",    dead: "amb-dead" },
+    [EntityURN.POLICE_FORCE]:   { move: "police-move", dead: "police-dead" },
+  };
 
   // ── 画像の読み込み（非同期） ──
   const _icons = new Map<string, HTMLImageElement>();
@@ -847,7 +885,7 @@
       const waitAtlas = getWaitAtlas() ?? EMPTY_ATLAS;
       const waitLayer = new IconLayer({
         id: "civilian-waiting",
-        data: waitAtlas === EMPTY_ATLAS || !vf.waiting ? [] : waiting,
+        data: waitAtlas === EMPTY_ATLAS || !vf.waiting || alwaysFollow ? [] : waiting, // 詳細画面では、吹き出しで出す
         getPosition: (d: HumanEntity) => [d.x, d.y],
         getIcon: () => "wait",
         getSize: 28,
@@ -968,6 +1006,30 @@
       // 出す対象.絵がまだ無いとき,表示設定で隠しているとき,詳細画面のときは,空にする
       const pins: Pin[] =
       bubbleAtlas === EMPTY_ATLAS || !vf.bubble || hidden.has("rescueTargets") || alwaysFollow ? [] : activeAgents; 
+
+            // 詳細画面で追いかけている対象に出す吹き出し（帯と同じ絵）。ほかの隊には出さない
+      const followPin = (): Pin[] => {
+        const e = selId === null ? undefined : emap.get(selId);
+        if (!e || !isAgent(e.urn)) return [];
+        const h = e as HumanEntity;
+        if (h.urn === EntityURN.CIVILIAN) {
+          // 帯と同じ決め方：今のステップまでに始まった段階の、最後
+          const story = get(civilianStories).get(h.id);
+          const stage = story && CIVILIAN_ORDER.filter((k) => (story[k] ?? Infinity) <= nowStep).pop();
+          if (!stage) return [];
+          // 搬送中の市民は座標が (0,0) なので、救急隊の位置に出す
+          const carrier = emap.get(h.position);
+          const at = carrier?.urn === EntityURN.AMBULANCE_TEAM ? (carrier as HumanEntity) : h;
+          return [{ agent: { ...h, x: at.x, y: at.y }, key: CIVILIAN_BUBBLE[stage] }];
+        }
+        const idle = IDLE_BUBBLE[h.urn];
+        if (!idle) return [];
+        const working = activeAgents.find((p) => p.agent.id === h.id)?.key;
+        return [{ agent: h, key: h.hp <= 0 ? idle.dead : (working ?? idle.move) }];
+      };
+      const follow: Pin[] =
+        alwaysFollow && bubbleAtlas !== EMPTY_ATLAS && vf.bubble && !hidden.has("rescueTargets") ? followPin() : [];
+
       // 吹き出しのレイヤーを作る関数.minPx＝全体表示のときの大きさ(px)、maxPx＝拡大したときの最大(px)
       const pinLayer = (id: string, data: Pin[], minPx: number, maxPx: number) =>
       new IconLayer({
@@ -1011,6 +1073,7 @@
       // 仮：活動中のエージェントの上に出すアイコン（拡大すると，大きくなる）
       pinLayer("active-pins", pins.filter((p) => p.key !== "police-clear"), 56, 140),
       pinLayer("active-pins-clear", pins.filter((p) => p.key === "police-clear"), 40, 100),
+      pinLayer("follow-pin", follow, 72, 72),
     ];
   }
 
@@ -1216,6 +1279,7 @@
       hiddenLayers,
       viewFeatures,
       theme,
+      currentStep, // ステップ番号が変わった後にも描き直す（番号が遅れて、吹き出しが1つ前になるのを防ぐ）
     ],
     ([$ae, $sel, $aa, $avi, $pvm, $pe, $adm, $hl]) => ({
       //Tomi
