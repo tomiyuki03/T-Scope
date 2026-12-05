@@ -1147,7 +1147,7 @@
     const cy = (minY + maxY) / 2;
     const span = Math.max(maxX - minX, maxY - minY);
     const viewSize = Math.min(canvas.clientWidth, canvas.clientHeight);
-    const zoom = Math.log2(viewSize / span) - 0.2;
+    const zoom = Math.log2(viewSize / span) + 0.2; // 少し余白を入れる
 
     fitZoom = zoom;
     const target: [number, number, number] = [cx, cy, 0];
@@ -1434,7 +1434,8 @@
       canvas,
       views: new OrthographicView({ id: "ortho", flipY: false }),
       initialViewState,
-      controller: true,
+      // 詳細画面は、追いかける表示なので、拡大・縮小できないようにする（ドラッグで動かすことはできる）
+      controller: alwaysFollow ? { scrollZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false } : true,
       layers: [],
       getCursor: ({ isDragging }) => (isDragging ? "grabbing" : "crosshair"),
       onClick: (info) => {
