@@ -34,6 +34,7 @@
         {key: "related", label: "同じ対象の隊"},
         {key: "legend", label: "凡例"},
         {key: "intro", label: "説明"},
+        {key: "refugeMark", label: "避難所の目印"},
     ];
 
     // 元からあるパネル（一般の人には要らないものを隠せる）

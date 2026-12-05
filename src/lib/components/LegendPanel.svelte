@@ -1,13 +1,18 @@
 <script lang="ts">
   import waitUrl from "$lib/assets/icons/wait-stretcher.png";
+  import fireApproachUrl from "$lib/assets/icons/fire-approach.png";
+  import fireDigUrl from "$lib/assets/icons/fire-dig.png";
+  import ambApproachUrl from "$lib/assets/icons/amb-approach.png";
+  import ambCarryUrl from "$lib/assets/icons/amb-carry.png";
+  import policeClearUrl from "$lib/assets/icons/police-clear.png";
   import { viewFeatures } from "$lib/stores/simulation/state";
   import { theme } from "$lib/theme";
-
 
   // 左端からの位置（左の引き出しが開いているときは、押し出す）
   let { left = 40 }: { left?: number } = $props();
 
-  let open = $state(true);
+  // 複数ログの左右の画面では、狭いので、たたんで始める
+  let open = $state(!(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("embed")));
 
   // 色は SimMap.svelte と同じ値（変えるときは、両方を直す）
   const C = $derived({
@@ -24,54 +29,86 @@
     buried: "rgb(125,60,170)",
     blockade: $theme === "dark" ? "rgb(200,160,40)" : "rgb(10,10,10)",
   });
+
+  // 吹き出し：地図に出るものと、同じ絵・同じ枠の色。1行に「向かう」と「作業中」を並べる
+  const BUBBLES = $derived([
+    { text: "助けに行く・助け出す", items: [{ img: fireApproachUrl, color: C.rescue, dashed: true }, { img: fireDigUrl, color: C.rescue, dashed: false }] },
+    { text: "むかえに行く・運ぶ", items: [{ img: ambApproachUrl, color: C.carry, dashed: true }, { img: ambCarryUrl, color: C.carry, dashed: false }] },
+    { text: "がれきを片づける", items: [{ img: policeClearUrl, color: C.clear, dashed: false }] },
+  ]);
 </script>
 
 <div class="panel" style="left:{left}px">
   <button class="head" onclick={() => (open = !open)}>
-    <span class="title">凡例</span>
+    <span class="title">絵や色の意味</span>
     <span class="arrow">{open ? "▾" : "▸"}</span>
   </button>
   {#if open}
     <div class="cols">
       <div class="col">
-        <div class="sub">市民</div>
+        <div class="sub">町の人</div>
         {#if $viewFeatures.burial}
-          <div class="row"><i class="dot" style="background:{C.civilian}"></i>生きている</div>
-          <div class="row"><i class="dot" style="background:{C.dead}"></i>亡くなった</div>
+          <div class="row"><span class="mark"><i class="dot" style="background:{C.civilian}"></i></span>生きている人</div>
           <div class="row">
-            <i class="ring" style="border-color:{C.ring}"><i class="dot in" style="background:{C.civilian}"></i></i>
-            輪：体力（短いほど少ない）
+            <span class="mark"><i class="ring" style="border-color:{C.ring}"><i class="dot in" style="background:{C.civilian}"></i></i></span>
+            輪は、のこりの体力
           </div>
+          <div class="row"><span class="mark"><i class="dot" style="background:{C.dead}"></i></span>しんだ人</div>
         {:else}
           <div class="row">
-            <i class="dot" style="background:{C.civilian}"></i><i class="dot" style="background:{C.dead}"></i>
-            体力（多い：緑 → 少ない：黒）
+            <span class="mark"><i class="dot" style="background:{C.civilian}"></i><i class="dot" style="background:{C.dead}"></i></span>
+            体力（緑 → 黒）
           </div>
         {/if}
         {#if $viewFeatures.waiting}
-          <div class="row"><img src={waitUrl} alt="" />搬送待ち</div>
+          <div class="row"><span class="mark"><img src={waitUrl} alt="" /></span>運ばれるのを待つ人</div>
         {/if}
       </div>
+
       <div class="col">
         <div class="sub">救助隊</div>
-        <div class="row"><i class="dot" style="background:{C.fire}"></i><i class="dot" style="background:{C.rescue}"></i>消防隊（救助中は橙）</div>
-        <div class="row"><i class="dot" style="background:{C.ambulance}"></i><i class="dot" style="background:{C.carry}"></i>救急隊（搬送中は黄）</div>
-        <div class="row"><i class="dot" style="background:{C.police}"></i>土木隊</div>
-        {#if $viewFeatures.bubble}
-          <div class="row">
-            <i class="bub dashed" style="border-color:{C.rescue}"></i>向かっている
-            <i class="bub" style="border-color:{C.rescue}"></i>作業中
-          </div>
-        {/if}
+        <div class="row"><span class="mark"><i class="dot" style="background:{C.fire}"></i><i class="dot" style="background:{C.rescue}"></i></span>消防隊（作業中は橙）</div>
+        <div class="row"><span class="mark"><i class="dot" style="background:{C.ambulance}"></i><i class="dot" style="background:{C.carry}"></i></span>救急隊（運ぶ間は黄）</div>
+        <div class="row"><span class="mark"><i class="dot" style="background:{C.police}"></i></span>土木隊（道をひらく）</div>
       </div>
+
+      {#if $viewFeatures.bubble}
+        <div class="col">
+          <div class="sub">吹き出し（点線＝向かう）</div>
+          {#each BUBBLES as b (b.text)}
+            <div class="row">
+              <span class="mark wide">
+                {#each b.items as i (i.img)}
+                  <span class="box" class:dashed={i.dashed} style="border-color:{i.color}"><img src={i.img} alt="" /></span>
+                {/each}
+              </span>
+              {b.text}
+            </div>
+          {/each}
+        </div>
+      {/if}
+
       <div class="col">
         <div class="sub">町</div>
-        <div class="row"><i class="sq" style="background:{C.refuge}"></i>避難所</div>
+        <div class="row">
+          <span class="mark">
+            {#if $viewFeatures.refugeMark}
+              <svg class="house" viewBox="0 0 64 64">
+                <rect x="4" y="4" width="56" height="56" rx="12" fill="rgb(0,140,70)" stroke="white" stroke-width="5" />
+                <path d="M32 14 51 31H45V49H19V31H13Z" fill="white" />
+                <rect x="28" y="37" width="8" height="12" fill="rgb(0,140,70)" />
+              </svg>
+            {:else}
+              <i class="sq" style="background:{C.refuge}"></i>
+            {/if}
+          </span>
+          避難所
+        </div>
         {#if $viewFeatures.burial}
-          <div class="row"><i class="sq" style="background:{C.buried}"></i>埋まっている人がいる建物</div>
+          <div class="row"><span class="mark"><i class="sq" style="background:{C.buried}"></i></span>人が埋まった建物</div>
         {/if}
-        <div class="row"><i class="sq" style="background:{C.blockade}"></i>瓦礫</div>
-        <div class="row"><i class="sq frame" style="border-color:{C.clear}"></i>瓦礫を取り除く範囲</div>
+        <div class="row"><span class="mark"><i class="sq" style="background:{C.blockade}"></i></span>がれき</div>
+        <div class="row"><span class="mark"><i class="sq frame" style="border-color:{C.clear}"></i></span>片づける所</div>
       </div>
     </div>
   {/if}
@@ -80,11 +117,11 @@
 <style>
   .panel {
     position: absolute;
-    bottom: 12px;
+    bottom: 10px;
     background: var(--panel-bg);
     border: 1px solid var(--panel-border);
     border-radius: 6px;
-    padding: 5px 10px 6px;
+    padding: 4px 10px 6px;
     color: var(--text);
     line-height: 1.2;
     backdrop-filter: blur(6px);
@@ -96,6 +133,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     width: 100%;
     padding: 0;
     background: none;
@@ -105,32 +143,30 @@
   }
 
   .title {
-    font-size: 10px;
-    line-height: 12px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: 12px;
+    font-weight: 700;
     color: var(--accent);
   }
 
   .arrow {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .cols {
     display: flex;
-    gap: 18px;
-    margin-top: 4px;
+    gap: 14px;
+    margin-top: 2px;
   }
 
   .col {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
   }
 
   .sub {
-    font-size: 10px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
     color: var(--accent);
   }
 
@@ -138,8 +174,24 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 12px;
+    min-height: 23px;
+    font-size: 13px;
     white-space: nowrap;
+  }
+
+  /* 絵や色を置く場所。幅をそろえて、文字の頭をそろえる */
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 24px;
+    flex-shrink: 0;
+  }
+
+  .mark.wide {
+    width: 46px;
+    justify-content: flex-start;
   }
 
   .dot {
@@ -155,12 +207,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 17px;
-    height: 17px;
+    width: 19px;
+    height: 19px;
     border: 3px solid;
     border-radius: 50%;
     box-sizing: border-box;
-    flex-shrink: 0;
   }
 
   .dot.in {
@@ -169,34 +220,45 @@
     border: none;
   }
 
-  .row img {
+  .mark > img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+
+  .box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: #fff;
+    border: 2px solid;
+    border-radius: 5px;
+    box-sizing: border-box;
+  }
+
+  .box.dashed {
+    border-style: dashed;
+  }
+
+  .box img {
     width: 18px;
     height: 18px;
     object-fit: contain;
-    flex-shrink: 0;
-  }
-
-  .bub {
-    display: inline-block;
-    width: 13px;
-    height: 13px;
-    border: 2px solid;
-    border-radius: 3px;
-    box-sizing: border-box;
-    flex-shrink: 0;
-  }
-
-  .bub.dashed {
-    border-style: dashed;
   }
 
   .sq {
     display: inline-block;
-    width: 14px;
+    width: 15px;
     height: 11px;
     border-radius: 2px;
     border: 1px solid rgba(var(--ink-rgb), 0.3);
-    flex-shrink: 0;
+  }
+
+  .house {
+    width: 21px;
+    height: 21px;
   }
 
   .sq.frame {
