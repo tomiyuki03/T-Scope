@@ -556,14 +556,14 @@
       class = "btn follow"
       class:active={$multiLogMode}
       onclick={() => multiLogMode.update((v) => !v)}
-      >複数ログ</button>
+    >{$t("multi.button")}</button>  
     {/if}
     {#if _q.has("embed") && _q.has("primary")}
     <button
       class = "btn follow"
       class:active={$multiLogSync}
       onclick={() => window.parent.postMessage({ type: "tscope:toggleSync" }, "*")}
-      >{$multiLogSync ? "同期ON" : "同期OFF"}</button>
+      >{$multiLogSync ? $t("multi.syncOn") : $t("multi.syncOff")}</button>
     {/if}
 </div>
 

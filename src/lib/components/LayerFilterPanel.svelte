@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from "$lib/i18n";
     import {
         hiddenLayers,
         setAllViewFeatures,
@@ -11,38 +12,18 @@
         type ViewFeature,
     } from "$lib/stores/simulation/state";
 
-    const categories: {key: LayerCategory, label: string}[] = [
-        {key: "civilian", label: "市民"},
-        {key: "ambulance", label: "救急隊"},
-        {key: "fire", label: "消防隊"},
-        {key: "police", label: "土木隊"},
-        {key: "building", label: "建物"},
-        {key: "blockade", label: "瓦礫"},
-        {key: "refuge", label: "避難所"},
-        {key: "path", label: "移動経路"},
-        {key: "rescueTargets", label: "救助対象"},
+    // ボタンの名前は i18n.ts にある（layer.○○、view.○○、panels.○○）
+    const categories: LayerCategory[] = [
+        "civilian", "ambulance", "fire", "police", "building", "blockade", "refuge", "path", "rescueTargets",
     ];
 
     // 後から足した表示（オフにすると、元の SimScope の画面になる）
-    const features: {key: ViewFeature, label: string}[] = [
-        {key: "burial", label: "埋没度の表示"},
-        {key: "bubble", label: "吹き出し"},
-        {key: "waiting", label: "搬送待ちの印"},
-        {key: "carryLine", label: "搬送先の線"},
-        {key: "result", label: "救助の成果"},
-        {key: "flowBar", label: "流れの帯"},
-        {key: "related", label: "同じ対象の隊"},
-        {key: "legend", label: "凡例"},
-        {key: "intro", label: "説明"},
-        {key: "refugeMark", label: "避難所の目印"},
+    const features: ViewFeature[] = [
+        "burial", "bubble", "waiting", "carryLine", "result", "flowBar", "related", "legend", "intro", "refugeMark",
     ];
 
     // 元からあるパネル（一般の人には要らないものを隠せる）
-    const panels: {key: PanelKey, label: string}[] = [
-        {key: "civilianStatus", label: "市民ステータス"},
-        {key: "channel", label: "通信チャネル"},
-        {key: "idleAgents", label: "待機中の隊"},
-    ];
+    const panels: PanelKey[] = ["civilianStatus", "channel", "idleAgents"];
 
     function toggle(key: LayerCategory) {
         hiddenLayers.update((s) => {
@@ -51,48 +32,38 @@
             return next;
         });
     }
-
 </script>
 
 <div class="panel">
-    <div class="title">表示情報</div>
+    <div class="title">{$t("layer.title")}</div>
     <div class="item-list">
-        {#each categories as cat}
-           {@const hidden = $hiddenLayers.has(cat.key)}
-           <button class="item-btn" class:hidden onclick={() => toggle(cat.key)}>
-           {cat.label}
+        {#each categories as key}
+           <button class="item-btn" class:hidden={$hiddenLayers.has(key)} onclick={() => toggle(key)}>
+           {$t(`layer.${key}`)}
            </button>
         {/each}
     </div>
 
     <div class="divider"></div>
-    <div class="title">一般向けの表示</div>
+    <div class="title">{$t("view.title")}</div>
     <div class="pair">
-        <button class="item-btn small" onclick={() => setAllViewFeatures(true)}>すべてオン</button>
-        <button class="item-btn small" onclick={() => setAllViewFeatures(false)}>すべてオフ</button>
+        <button class="item-btn small" onclick={() => setAllViewFeatures(true)}>{$t("view.allOn")}</button>
+        <button class="item-btn small" onclick={() => setAllViewFeatures(false)}>{$t("view.allOff")}</button>
     </div>
     <div class="item-list">
-        {#each features as f}
-           <button
-               class="item-btn"
-               class:hidden={!$viewFeatures[f.key]}
-               onclick={() => toggleViewFeature(f.key)}
-           >
-           {f.label}
+        {#each features as key}
+           <button class="item-btn" class:hidden={!$viewFeatures[key]} onclick={() => toggleViewFeature(key)}>
+           {$t(`view.${key}`)}
            </button>
         {/each}
     </div>
 
     <div class="divider"></div>
-    <div class="title">パネル</div>
+    <div class="title">{$t("panels.title")}</div>
     <div class="item-list">
-        {#each panels as p}
-           <button
-               class="item-btn"
-               class:hidden={!$visiblePanels[p.key]}
-               onclick={() => togglePanel(p.key)}
-           >
-           {p.label}
+        {#each panels as key}
+           <button class="item-btn" class:hidden={!$visiblePanels[key]} onclick={() => togglePanel(key)}>
+           {$t(`panels.${key}`)}
            </button>
         {/each}
     </div>

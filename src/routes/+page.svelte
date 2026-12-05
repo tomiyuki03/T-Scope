@@ -223,7 +223,7 @@
         style="left:{activeDrawer !==null ? TIMELINE_WIDTH : 0}px; top: 50%;"
         onclick={() => (activeDrawer = activeDrawer === "timeline" ? null :"timeline")}
       >
-        タイムライン
+        {$t("drawer.timeline")}
       </button>
 
       <button
@@ -232,7 +232,7 @@
         style="left:{activeDrawer !==null ? TIMELINE_WIDTH : 0}px; top: calc(50% + 80px);"
         onclick={() => (activeDrawer = activeDrawer === "layers" ? null :"layers")}
       >
-        表示設定
+        {$t("drawer.display")}
       </button>
 
       {#if $viewFeatures.intro}
@@ -241,7 +241,7 @@
           style="left:{activeDrawer !==null ? TIMELINE_WIDTH : 0}px; top: calc(50% + 160px);"
           onclick={() => (showIntro = true)}
         >
-          説明
+          {$t("drawer.intro")}
         </button>
       {/if}
 
