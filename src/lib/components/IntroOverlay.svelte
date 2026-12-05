@@ -1,5 +1,6 @@
 <script lang="ts">
   import { base } from "$app/paths";
+  import { locale, setLocale, t } from "$lib/i18n";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -17,11 +18,15 @@
 <div class="overlay">
   <iframe
     bind:this={frame}
-    src="{base}/intro/intro.html"
-    title="説明"
+    src="{base}/intro/{$locale === 'en' ? 'intro.en.html' : 'intro.html'}"
+    title={$t("drawer.intro")}
     onload={() => frame?.contentWindow?.focus()}
   ></iframe>
-  <button class="close" aria-label="閉じる" onclick={onclose}>×</button>
+  <!-- 説明が全画面なので、言語はここでも切り替えられるようにする -->
+  <button class="lang" onclick={() => setLocale($locale === "en" ? "ja" : "en")}>
+    {$locale === "en" ? "日本語" : "English"}
+  </button>
+  <button class="close" aria-label={$t("common.close")} onclick={onclose}>×</button>
 </div>
 
 <style>
@@ -36,6 +41,20 @@
     width: 100%;
     height: 100%;
     border: none;
+  }
+
+  .lang {
+    position: absolute;
+    top: 12px;
+    right: 52px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 16px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-bg);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
   }
 
   .close {

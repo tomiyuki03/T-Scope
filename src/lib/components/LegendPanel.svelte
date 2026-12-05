@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   import waitUrl from "$lib/assets/icons/wait-stretcher.png";
   import fireApproachUrl from "$lib/assets/icons/fire-approach.png";
   import fireDigUrl from "$lib/assets/icons/fire-dig.png";
@@ -32,49 +33,49 @@
 
   // 吹き出し：地図に出るものと、同じ絵・同じ枠の色。1行に「向かう」と「作業中」を並べる
   const BUBBLES = $derived([
-    { text: "助けに行く・助け出す", items: [{ img: fireApproachUrl, color: C.rescue, dashed: true }, { img: fireDigUrl, color: C.rescue, dashed: false }] },
-    { text: "むかえに行く・運ぶ", items: [{ img: ambApproachUrl, color: C.carry, dashed: true }, { img: ambCarryUrl, color: C.carry, dashed: false }] },
-    { text: "がれきを片づける", items: [{ img: policeClearUrl, color: C.clear, dashed: false }] },
+    { text: $t("legend.rescue"), items: [{ img: fireApproachUrl, color: C.rescue, dashed: true }, { img: fireDigUrl, color: C.rescue, dashed: false }] },
+    { text: $t("legend.carry"), items: [{ img: ambApproachUrl, color: C.carry, dashed: true }, { img: ambCarryUrl, color: C.carry, dashed: false }] },
+    { text: $t("legend.clear"), items: [{ img: policeClearUrl, color: C.clear, dashed: false }] },
   ]);
 </script>
 
 <div class="panel" style="left:{left}px">
   <button class="head" onclick={() => (open = !open)}>
-    <span class="title">絵や色の意味</span>
+    <span class="title">{$t("legend.title")}</span>
     <span class="arrow">{open ? "▾" : "▸"}</span>
   </button>
   {#if open}
     <div class="cols">
       <div class="col">
-        <div class="sub">町の人</div>
+        <div class="sub">{$t("legend.people")}</div>
         {#if $viewFeatures.burial}
-          <div class="row"><span class="mark"><i class="dot" style="background:{C.civilian}"></i></span>生きている人</div>
+          <div class="row"><span class="mark"><i class="dot" style="background:{C.civilian}"></i></span>{$t("legend.alive")}</div>
           <div class="row">
             <span class="mark"><i class="ring" style="border-color:{C.ring}"><i class="dot in" style="background:{C.civilian}"></i></i></span>
-            輪は、のこりの体力
+            {$t("legend.ring")}
           </div>
-          <div class="row"><span class="mark"><i class="dot" style="background:{C.dead}"></i></span>しんだ人</div>
+          <div class="row"><span class="mark"><i class="dot" style="background:{C.dead}"></i></span>{$t("legend.deadPerson")}</div>
         {:else}
           <div class="row">
             <span class="mark"><i class="dot" style="background:{C.civilian}"></i><i class="dot" style="background:{C.dead}"></i></span>
-            体力（緑 → 黒）
+            {$t("legend.health")}
           </div>
         {/if}
         {#if $viewFeatures.waiting}
-          <div class="row"><span class="mark"><img src={waitUrl} alt="" /></span>運ばれるのを待つ人</div>
+          <div class="row"><span class="mark"><img src={waitUrl} alt="" /></span>{$t("legend.waiting")}</div>
         {/if}
       </div>
 
       <div class="col">
-        <div class="sub">救助隊</div>
-        <div class="row"><span class="mark"><i class="dot" style="background:{C.fire}"></i><i class="dot" style="background:{C.rescue}"></i></span>消防隊（作業中は橙）</div>
-        <div class="row"><span class="mark"><i class="dot" style="background:{C.ambulance}"></i><i class="dot" style="background:{C.carry}"></i></span>救急隊（運ぶ間は黄）</div>
-        <div class="row"><span class="mark"><i class="dot" style="background:{C.police}"></i></span>土木隊（道をひらく）</div>
+        <div class="sub">{$t("legend.teams")}</div>
+        <div class="row"><span class="mark"><i class="dot" style="background:{C.fire}"></i><i class="dot" style="background:{C.rescue}"></i></span>{$t("legend.fire")}</div>
+        <div class="row"><span class="mark"><i class="dot" style="background:{C.ambulance}"></i><i class="dot" style="background:{C.carry}"></i></span>{$t("legend.ambulance")}</div>
+        <div class="row"><span class="mark"><i class="dot" style="background:{C.police}"></i></span>{$t("legend.police")}</div>
       </div>
 
       {#if $viewFeatures.bubble}
         <div class="col">
-          <div class="sub">吹き出し（点線＝向かう）</div>
+          <div class="sub">{$t("legend.bubbles")}</div>
           {#each BUBBLES as b (b.text)}
             <div class="row">
               <span class="mark wide">
@@ -89,7 +90,7 @@
       {/if}
 
       <div class="col">
-        <div class="sub">町</div>
+        <div class="sub">{$t("legend.town")}</div>
         <div class="row">
           <span class="mark">
             {#if $viewFeatures.refugeMark}
@@ -102,13 +103,13 @@
               <i class="sq" style="background:{C.refuge}"></i>
             {/if}
           </span>
-          避難所
+          {$t("legend.refuge")}
         </div>
         {#if $viewFeatures.burial}
-          <div class="row"><span class="mark"><i class="sq" style="background:{C.buried}"></i></span>人が埋まった建物</div>
+          <div class="row"><span class="mark"><i class="sq" style="background:{C.buried}"></i></span>{$t("legend.buried")}</div>
         {/if}
-        <div class="row"><span class="mark"><i class="sq" style="background:{C.blockade}"></i></span>がれき</div>
-        <div class="row"><span class="mark"><i class="sq frame" style="border-color:{C.clear}"></i></span>片づける所</div>
+        <div class="row"><span class="mark"><i class="sq" style="background:{C.blockade}"></i></span>{$t("legend.debris")}</div>
+        <div class="row"><span class="mark"><i class="sq frame" style="border-color:{C.clear}"></i></span>{$t("legend.clearArea")}</div>
       </div>
     </div>
   {/if}
@@ -127,6 +128,15 @@
     backdrop-filter: blur(6px);
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
     z-index: 10;
+  }
+
+  /* 英語は等幅の字だと横に長くなり、右の帯に重なるので、凡例だけ幅の狭い字にする */
+  .panel:lang(en) {
+    font-family: system-ui, sans-serif;
+  }
+
+  .panel:lang(en) .cols {
+    gap: 10px;
   }
 
   .head {

@@ -62,7 +62,7 @@
     <span class="head">{$t("related.title")}</span>
     {#if related.showTarget}
       <button class="chip" onclick={() => selectedId.set(related.target)}>
-        {$t("related.target")}：{urnName(related.target)} #{related.target}
+        {$t("related.target")}{$t("related.colon")}{urnName(related.target)} #{related.target}
       </button>
     {/if}
     {#each related.others as ep (ep.agentId + ":" + ep.taskStart)}
@@ -71,7 +71,7 @@
         class:now={$currentStep >= ep.approachStart && $currentStep <= ep.end}
         onclick={() => goAgent(ep)}
       >
-        {urnName(ep.agentId)} #{ep.agentId}　{verb(ep)} {ep.taskStart}〜{ep.end}
+        {urnName(ep.agentId)} #{ep.agentId}　{verb(ep)} {ep.taskStart}{$t("related.tilde")}{ep.end}
       </button>
     {/each}
   </div>

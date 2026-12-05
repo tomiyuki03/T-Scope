@@ -500,7 +500,7 @@
               class = "pin-btn"
               class:active = {$perceptionViewMode}
               onclick = {() => perceptionViewMode.update((v) => !v)}
-              title="知覚範囲">👁
+              title={$t("info.perceptionRange")}>👁
             </button>
           {/if}
           <button
